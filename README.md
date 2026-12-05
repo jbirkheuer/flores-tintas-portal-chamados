@@ -54,7 +54,7 @@ Substituir o fluxo informal de abertura de ocorrências via WhatsApp e transcri�
 1. Clone o repositório e acesse a pasta raiz do projeto:
 
        git clone https://github.com/jbirkheuer/flores-tintas-portal-chamados.git
-       cd SEU-REPOSITORIO
+       cd https://github.com/jbirkheuer/flores-tintas-portal-chamados.git
 
 2. Inicie a aplicação com o Maven:
 
