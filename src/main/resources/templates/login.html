@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portal de Chamados — Flores Tintas</title>
+    <link rel="stylesheet" th:href="@{/css/portal.css}">
+</head>
+<body>
+<header class="topo">
+    <div class="topo-inner">
+        <div class="topo-marca">
+            <span class="marca-selo" aria-hidden="true">FT</span>
+            <div>
+                <h1>Portal Interno de Chamados — Flores Tintas</h1>
+                <span class="topo-sub">Lojas 001, 011, 013, 015, 105 e 107 • Suporte Técnico e ERP AutCom</span>
+            </div>
+        </div>
+        <div class="topo-acoes" th:if="${perfil != null}">
+            <span class="sessao-pill" th:text="${usuario + ' • ' + perfil.rotulo}"></span>
+            <form th:action="@{/sair}" method="post">
+                <button type="submit" class="btn btn-topo">Sair</button>
+            </form>
+        </div>
+    </div>
+</header>
+
+<main class="container">
+    <div th:if="${erroLogin != null}" class="alerta alerta-erro" role="alert">
+        <strong>Falha na autenticação:</strong> <span th:text="${erroLogin}"></span>
+    </div>
+
+    <div class="grid-2">
+        <section class="card" aria-labelledby="titulo-acesso">
+            <div class="card-header">
+                <h2 id="titulo-acesso">Entrar no Portal</h2>
+                <p>Contas de demonstração: <strong>loja011</strong> / <strong>Loja011@Demo</strong> (Colaborador) ou <strong>analista.ti</strong> / <strong>SuporteTi@Demo</strong> (TI).</p>
+            </div>
+
+            <form th:action="@{/entrar}" method="post">
+                <div class="campo">
+                    <label for="usuario">Usuário *</label>
+                    <input id="usuario" name="usuario" type="text" value="loja011" required>
+                </div>
+
+                <div class="campo">
+                    <label for="senha">Senha *</label>
+                    <input id="senha" name="senha" type="password" value="Loja011@Demo" required>
+                </div>
+
+                <button type="submit" class="btn btn-primario">Entrar no portal</button>
+            </form>
+        </section>
+
+        <section class="card" aria-labelledby="titulo-menu">
+            <div class="card-header">
+                <h2 id="titulo-menu">Como Funciona o Acesso</h2>
+                <p>Substitui mensagens avulsas no WhatsApp e transcrição manual para o Trello nas seis lojas.</p>
+            </div>
+
+            <div class="campo">
+                <a th:href="@{/chamados}" class="btn btn-primario">Abrir ou consultar chamados</a>
+            </div>
+
+            <ul class="info-lista">
+                <li><strong>Colaborador (Lojas 001, 011, 013, 015, 105 e 107):</strong> cria chamados de PDV, Impressora Fiscal, Máquina Tintométrica, ERP AutCom/CITEL e Outros, e acompanha sua loja.</li>
+                <li><strong>TI:</strong> cria chamados e gerencia a fila com filtros, atualização de status (incluindo <em>Aguardando CITEL</em>) e histórico.</li>
+                <li><strong>ODS 8 (meta 8.2):</strong> fluxo mais direto e produtivo no balcão, caixa e suporte.</li>
+            </ul>
+        </section>
+    </div>
+</main>
+</body>
+</html>

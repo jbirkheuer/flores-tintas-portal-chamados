@@ -1,0 +1,25 @@
+# Build e dependências do Maven
+target/
+!.mvn/wrapper/maven-wrapper.jar
+!**/src/main/**/target/
+!**/src/test/**/target/
+
+# IDEs e editores
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.settings/
+.classpath
+.project
+.factorypath
+
+# Sistema operacional e logs
+.DS_Store
+Thumbs.db
+*.log
+
+# Variáveis de ambiente locais
+.env
+*.local

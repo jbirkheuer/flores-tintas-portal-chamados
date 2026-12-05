@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Abertura e Fila — Flores Tintas</title>
+    <link rel="stylesheet" th:href="@{/css/portal.css}">
+</head>
+<body>
+<header class="topo">
+    <div class="topo-inner">
+        <div class="topo-marca">
+            <span class="marca-selo" aria-hidden="true">FT</span>
+            <div>
+                <h1>Portal Interno de Chamados — Flores Tintas</h1>
+                <span class="topo-sub">
+                    Usuário: <strong th:text="${usuario}"></strong> •
+                    Perfil: <strong th:text="${perfil.rotulo}"></strong> •
+                    Unidade: <strong th:text="${unidadeSessao}"></strong>
+                </span>
+            </div>
+        </div>
+        <div class="topo-acoes">
+            <a th:href="@{/}" class="btn btn-topo">Início</a>
+            <form th:action="@{/sair}" method="post">
+                <button type="submit" class="btn btn-topo">Sair</button>
+            </form>
+        </div>
+    </div>
+</header>
+
+<main class="container">
+    <div class="grid-2">
+        <section class="card" aria-labelledby="titulo-abertura">
+            <div class="card-header">
+                <h2 id="titulo-abertura">Criar Chamado</h2>
+                <p>Registre a ocorrência para envio imediato ao suporte técnico.</p>
+            </div>
+
+            <form th:action="@{/chamados}" th:object="${novoChamado}" method="post">
+                <div class="campo">
+                    <label for="codigoLoja">Unidade / Loja *</label>
+                    <select id="codigoLoja" th:field="*{codigoLoja}" required>
+                        <option value="">Selecione a loja</option>
+                        <option th:each="cod : ${lojas}" th:value="${cod}" th:text="'Loja ' + ${cod}"></option>
+                    </select>
+                </div>
+
+                <div class="campo">
+                    <label for="categoria">Categoria *</label>
+                    <select id="categoria" th:field="*{categoria}" required>
+                        <option th:each="cat : ${categorias}" th:value="${cat}" th:text="${cat.rotulo}"></option>
+                    </select>
+                </div>
+
+                <div class="campo">
+                    <label for="urgencia">Urgência *</label>
+                    <select id="urgencia" th:field="*{urgencia}" required>
+                        <option th:each="urg : ${urgencias}" th:value="${urg}" th:text="${urg.rotulo}"></option>
+                    </select>
+                </div>
+
+                <div class="campo">
+                    <label for="titulo">Título resumido *</label>
+                    <input id="titulo" type="text" th:field="*{titulo}" maxlength="120"
+                           placeholder="Ex.: Falha na impressão fiscal do caixa 01" required>
+                </div>
+
+                <div class="campo">
+                    <label for="descricao">Descrição da ocorrência *</label>
+                    <textarea id="descricao" th:field="*{descricao}" maxlength="1500"
+                              placeholder="Descreva o problema e o impacto no atendimento." required></textarea>
+                </div>
+
+                <div class="campo">
+                    <label for="referenciaEvidencia">Referência de evidência (opcional)</label>
+                    <input id="referenciaEvidencia" type="text" th:field="*{referenciaEvidencia}" maxlength="255"
+                           placeholder="Ex.: evidencia-pdv-ficticia.png">
+                </div>
+
+                <button type="submit" class="btn btn-primario">Criar chamado</button>
+            </form>
+        </section>
+
+        <section class="card" aria-labelledby="titulo-fila">
+            <div class="card-header">
+                <h2 id="titulo-fila" th:text="${perfil.name() == 'TI'} ? 'Gerenciar Fila de Chamados' : 'Acompanhamento da Loja'"></h2>
+                <p th:text="${perfil.name() == 'TI'} ? 'Ordenada por urgência e abertura. Filtre e trate os chamados.' : 'Chamados registrados pela sua unidade.'"></p>
+            </div>
+
+            <form th:if="${perfil.name() == 'TI'}" th:action="@{/chamados}" method="get" class="filtros-bar">
+                <div>
+                    <label for="filtroLoja">Loja</label>
+                    <select id="filtroLoja" name="loja">
+                        <option value="">Todas (001–107)</option>
+                        <option th:each="cod : ${lojas}" th:value="${cod}" th:text="${cod}"
+                                th:selected="${cod == filtroLoja}"></option>
+                    </select>
+                </div>
+
+                <div>
+                    <label for="filtroCategoria">Categoria</label>
+                    <select id="filtroCategoria" name="categoria">
+                        <option value="">Todas</option>
+                        <option th:each="cat : ${categorias}" th:value="${cat}" th:text="${cat.rotulo}"
+                                th:selected="${cat == filtroCategoria}"></option>
+                    </select>
+                </div>
+
+                <div>
+                    <label for="filtroStatus">Status</label>
+                    <select id="filtroStatus" name="status">
+                        <option value="">Todos</option>
+                        <option th:each="st : ${statuses}" th:value="${st}" th:text="${st.rotulo}"
+                                th:selected="${st == filtroStatus}"></option>
+                    </select>
+                </div>
+
+                <div>
+                    <button type="submit" class="btn btn-secundario">Filtrar</button>
+                </div>
+            </form>
+
+            <div class="tabela-wrap">
+                <table>
+                    <thead>
+                    <tr>
+                        <th>ID / Loja</th>
+                        <th>Urgência</th>
+                        <th>Status</th>
+                        <th>Resumo</th>
+                        <th>Ação</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="c : ${chamados}">
+                        <td>
+                            <strong th:text="'#' + ${c.idChamado}"></strong><br>
+                            <span th:text="'Loja ' + ${c.codigoLoja}"></span>
+                        </td>
+                        <td>
+                            <span class="badge badge-warn" th:text="${c.urgencia.rotulo}"></span>
+                        </td>
+                        <td>
+                            <span class="badge"
+                                  th:classappend="${c.status.name() == 'CONCLUIDO'} ? 'badge-ok' : (${c.status.name() == 'AGUARDANDO_CITEL'} ? 'badge-err' : 'badge-info')"
+                                  th:text="${c.status.rotulo}"></span>
+                        </td>
+                        <td>
+                            <strong th:text="${c.titulo}"></strong><br>
+                            <small th:text="${c.categoria.rotulo + ' • ' + c.atualizadoEmFormatado}"></small>
+                        </td>
+                        <td>
+                            <a th:href="@{/chamados/{id}(id=${c.idChamado})}" class="btn btn-secundario"
+                               th:text="${perfil.name() == 'TI'} ? 'Gerenciar' : 'Ver'"></a>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+</main>
+</body>
+</html>

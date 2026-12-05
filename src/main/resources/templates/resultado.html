@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Alerta e Histórico — Flores Tintas</title>
+    <link rel="stylesheet" th:href="@{/css/portal.css}">
+</head>
+<body>
+<header class="topo">
+    <div class="topo-inner">
+        <div class="topo-marca">
+            <span class="marca-selo" aria-hidden="true">FT</span>
+            <div>
+                <h1>Portal Interno de Chamados — Flores Tintas</h1>
+                <span class="topo-sub">
+                    Usuário: <strong th:text="${usuario}"></strong> •
+                    Perfil: <strong th:text="${perfil.rotulo}"></strong>
+                </span>
+            </div>
+        </div>
+        <div class="topo-acoes">
+            <a th:href="@{/chamados}" class="btn btn-topo">Voltar para Chamados</a>
+            <a th:href="@{/}" class="btn btn-topo">Início</a>
+        </div>
+    </div>
+</header>
+
+<main class="container">
+    <div th:class="'alerta ' + (${tipoAlerta == 'SUCESSO'} ? 'alerta-sucesso' : (${tipoAlerta == 'ERRO' or tipoAlerta == 'BLOQUEIO'} ? 'alerta-erro' : 'alerta-aviso'))"
+         role="alert">
+        <strong th:text="${tituloAlerta}"></strong>
+        <p style="margin: 0.35rem 0 0;" th:text="${mensagemAlerta}"></p>
+        <ul class="info-lista" th:if="${errosValidacao != null}">
+            <li th:each="err : ${errosValidacao}" th:text="${err.defaultMessage}"></li>
+        </ul>
+    </div>
+
+    <section class="card" th:if="${chamado != null}" aria-labelledby="titulo-detalhe">
+        <div class="card-header">
+            <h2 id="titulo-detalhe" th:text="'Chamado #' + ${chamado.idChamado} + ' — Loja ' + ${chamado.codigoLoja}"></h2>
+            <p th:text="'Aberto em ' + ${chamado.criadoEmFormatado} + ' • Última atualização: ' + ${chamado.atualizadoEmFormatado}"></p>
+        </div>
+
+        <div class="meta-linha">
+            <span><strong>Categoria:</strong> <span th:text="${chamado.categoria.rotulo}"></span></span>
+            <span><strong>Urgência:</strong> <span class="badge badge-warn" th:text="${chamado.urgencia.rotulo}"></span></span>
+            <span>
+                <strong>Status:</strong>
+                <span class="badge"
+                      th:classappend="${chamado.status.name() == 'CONCLUIDO'} ? 'badge-ok' : (${chamado.status.name() == 'AGUARDANDO_CITEL'} ? 'badge-err' : 'badge-info')"
+                      th:text="${chamado.status.rotulo}"></span>
+            </span>
+        </div>
+
+        <div class="campo">
+            <label>Título</label>
+            <div th:text="${chamado.titulo}"></div>
+        </div>
+
+        <div class="campo">
+            <label>Descrição</label>
+            <div th:text="${chamado.descricao}"></div>
+        </div>
+
+        <div class="campo" th:if="${chamado.referenciaEvidencia != null and !chamado.referenciaEvidencia.isBlank()}">
+            <label>Evidência</label>
+            <div th:text="${chamado.referenciaEvidencia}"></div>
+        </div>
+
+        <th:block th:if="${perfil.name() == 'TI'}">
+            <hr class="divisor-secao">
+            <form th:action="@{/chamados/{id}/status(id=${chamado.idChamado})}" method="post">
+                <h3>Atualizar Status e Registrar Histórico (TI)</h3>
+                <div class="campo">
+                    <label for="novoStatus">Novo status</label>
+                    <select id="novoStatus" name="novoStatus">
+                        <option th:each="st : ${statuses}" th:value="${st}" th:text="${st.rotulo}"
+                                th:selected="${st == chamado.status}"></option>
+                    </select>
+                </div>
+                <div class="campo">
+                    <label for="observacao">Observação técnica / retorno CITEL *</label>
+                    <textarea id="observacao" name="observacao" required
+                              placeholder="Informe o andamento ou protocolo da CITEL."></textarea>
+                </div>
+                <button type="submit" class="btn btn-primario">Salvar atualização</button>
+            </form>
+        </th:block>
+    </section>
+
+    <section class="card" th:if="${chamado != null}" aria-labelledby="titulo-historico">
+        <div class="card-header">
+            <h2 id="titulo-historico">Histórico Cronológico do Chamado</h2>
+            <p>Registro sequencial de alterações e observações.</p>
+        </div>
+
+        <ul class="timeline">
+            <li th:each="h : ${chamado.historico}">
+                <strong th:text="${h.statusNovo.rotulo}"></strong>
+                <small th:text="' • ' + ${h.dataFormatada} + ' • por ' + ${h.autorLogin}"></small>
+                <p style="margin: 0.35rem 0 0;" th:text="${h.observacao}"></p>
+            </li>
+        </ul>
+    </section>
+</main>
+</body>
+</html>
