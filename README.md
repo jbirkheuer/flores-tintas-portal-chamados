@@ -64,6 +64,11 @@ Substituir o fluxo informal de abertura de ocorrências via WhatsApp e transcri�
 
        http://localhost:8080/
 
+## Acessibilidade, ODS e Testes
+
+* **Alinhamento ao ODS 8 (Meta 8.2):** Interface planejada para reduzir retrabalho operacional no balcão e frente de caixa, com contraste reforçado, suporte a movimento reduzido (`prefers-reduced-motion`) e navegação por teclado (`focus-visible`).
+* **Testes Automatizados:** Verificação configurada com JUnit 5 / Spring Boot Test executável via `mvn test`.
+
 ### Contas Fictícias de Demonstração
 * **Perfil Colaborador (Loja 011):** usuário `loja011` | senha `Loja011@Demo`
 * **Perfil Analista de TI:** usuário `analista.ti` | senha `SuporteTi@Demo`
