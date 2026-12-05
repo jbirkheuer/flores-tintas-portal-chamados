@@ -1,0 +1,227 @@
+package com.florestintas.chamados.service;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import java.util.List;
+import java.util.NoSuchElementException;
+import java.util.Optional;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
+
+import com.florestintas.chamados.model.CategoriaChamado;
+import com.florestintas.chamados.model.Chamado;
+import com.florestintas.chamados.model.PerfilUsuario;
+import com.florestintas.chamados.model.StatusChamado;
+import com.florestintas.chamados.model.UrgenciaChamado;
+import com.florestintas.chamados.model.Usuario;
+import com.florestintas.chamados.repository.ChamadoRepository;
+
+@ExtendWith(MockitoExtension.class)
+class ChamadoServiceTest {
+
+    @Mock
+    private ChamadoRepository repository;
+
+    private PasswordEncoder passwordEncoder;
+    private ChamadoService service;
+
+    @BeforeEach
+    void setUp() {
+        passwordEncoder = new BCryptPasswordEncoder(4);
+        service = new ChamadoService(repository, passwordEncoder);
+        lenient().when(repository.existeUnidadeAtiva("011")).thenReturn(true);
+        lenient().when(repository.existeUnidadeAtiva("105")).thenReturn(true);
+    }
+
+    @Test
+    void deveAutenticarUsuariosValidosELojaETi() {
+        Optional<Usuario> loja = service.autenticar("  loja011  ", "Loja011@Demo");
+        assertTrue(loja.isPresent());
+        assertEquals("loja011", loja.get().getLogin());
+        assertEquals(PerfilUsuario.LOJA, loja.get().getPerfil());
+
+        Optional<Usuario> ti = service.autenticar("analista.ti", "SuporteTi@Demo");
+        assertTrue(ti.isPresent());
+        assertEquals(PerfilUsuario.TI, ti.get().getPerfil());
+    }
+
+    @Test
+    void deveRejeitarAutenticacaoInvalidaOuSemUnidadeAtiva() {
+        assertTrue(service.autenticar(null, "senha").isEmpty());
+        assertTrue(service.autenticar(" ", "senha").isEmpty());
+        assertTrue(service.autenticar("loja011", null).isEmpty());
+        assertTrue(service.autenticar("loja011", "   ").isEmpty());
+        assertTrue(service.autenticar("usuario.inexistente", "senha").isEmpty());
+        assertTrue(service.autenticar("loja011", "SenhaErrada").isEmpty());
+
+        when(repository.existeUnidadeAtiva("011")).thenReturn(false);
+        assertTrue(service.autenticar("loja011", "Loja011@Demo").isEmpty());
+    }
+
+    @Test
+    void deveAbrirChamadoForcandoUnidadeDaSessaoParaPerfilLoja() {
+        Chamado entrada = new Chamado();
+        entrada.setCodigoLoja("999");
+        entrada.setCategoria(CategoriaChamado.PDV);
+        entrada.setUrgencia(UrgenciaChamado.ALTA);
+        entrada.setTitulo("  PDV sem resposta  ");
+        entrada.setDescricao("  Caixa 01 congelou  ");
+        entrada.setReferenciaEvidencia("  foto.png  ");
+
+        Chamado criado = new Chamado();
+        criado.setCodigoLoja("011");
+        criado.setStatus(StatusChamado.ABERTO);
+
+        when(repository.criarChamado(
+                eq("011"),
+                eq(CategoriaChamado.PDV),
+                eq(UrgenciaChamado.ALTA),
+                eq(StatusChamado.ABERTO),
+                eq("PDV sem resposta"),
+                eq("Caixa 01 congelou"),
+                eq("foto.png"),
+                eq("loja011"),
+                eq("Chamado aberto pela unidade 011.")
+        )).thenReturn(criado);
+        when(repository.salvar(criado)).thenReturn(criado);
+
+        Chamado resultado = service.abrirChamado(entrada, "loja011", PerfilUsuario.LOJA, "011");
+
+        assertNotNull(resultado);
+        assertEquals("011", resultado.getCodigoLoja());
+        verify(repository).salvar(criado);
+    }
+
+    @Test
+    void deveAbrirChamadoUsandoLojaInformadaParaPerfilTiSemEvidencia() {
+        Chamado entrada = new Chamado();
+        entrada.setCodigoLoja("105");
+        entrada.setCategoria(CategoriaChamado.ERP_AUTCOM);
+        entrada.setUrgencia(UrgenciaChamado.CRITICA);
+        entrada.setTitulo("Falha ERP");
+        entrada.setDescricao("Erro no lote");
+        entrada.setReferenciaEvidencia("   ");
+
+        Chamado criado = new Chamado();
+        criado.setCodigoLoja("105");
+        when(repository.criarChamado(
+                eq("105"),
+                eq(CategoriaChamado.ERP_AUTCOM),
+                eq(UrgenciaChamado.CRITICA),
+                eq(StatusChamado.ABERTO),
+                eq("Falha ERP"),
+                eq("Erro no lote"),
+                eq(""),
+                eq("analista.ti"),
+                eq("Chamado aberto pela unidade 105.")
+        )).thenReturn(criado);
+        when(repository.salvar(criado)).thenReturn(criado);
+
+        Chamado resultado = service.abrirChamado(entrada, "analista.ti", PerfilUsuario.TI, "TODAS");
+        assertEquals("105", resultado.getCodigoLoja());
+    }
+
+    @Test
+    void deveFalharAoAbrirChamadoComUnidadeInvalidaOuEvidenciaJavascript() {
+        Chamado invalidoLoja = new Chamado();
+        invalidoLoja.setCodigoLoja("999");
+        when(repository.existeUnidadeAtiva("999")).thenReturn(false);
+
+        assertThrows(IllegalArgumentException.class,
+                () -> service.abrirChamado(invalidoLoja, "analista.ti", PerfilUsuario.TI, "TODAS"));
+
+        Chamado xss = new Chamado();
+        xss.setCodigoLoja("011");
+        xss.setCategoria(CategoriaChamado.PDV);
+        xss.setUrgencia(UrgenciaChamado.BAIXA);
+        xss.setTitulo("Teste");
+        xss.setDescricao("Teste");
+        xss.setReferenciaEvidencia("  javascript:alert(1)  ");
+
+        assertThrows(IllegalArgumentException.class,
+                () -> service.abrirChamado(xss, "loja011", PerfilUsuario.LOJA, "011"));
+    }
+
+    @Test
+    void deveListarFilaRespeitandoUnidadeParaLojaEFiltroLivreParaTi() {
+        Chamado c = new Chamado();
+        when(repository.listarFiltrado("011", CategoriaChamado.PDV, StatusChamado.ABERTO))
+                .thenReturn(List.of(c));
+
+        List<Chamado> filaLoja = service.listarFila(
+                PerfilUsuario.LOJA, "011", "105", CategoriaChamado.PDV, StatusChamado.ABERTO
+        );
+        assertEquals(1, filaLoja.size());
+
+        when(repository.listarFiltrado("105", null, null)).thenReturn(List.of(c));
+        List<Chamado> filaTi = service.listarFila(
+                PerfilUsuario.TI, "TODAS", "105", null, null
+        );
+        assertEquals(1, filaTi.size());
+    }
+
+    @Test
+    void deveConsultarDetalheValidandoPermissaoEExistencia() {
+        when(repository.buscarPorId(99L)).thenReturn(Optional.empty());
+        assertThrows(NoSuchElementException.class,
+                () -> service.consultarDetalhe(99L, PerfilUsuario.TI, "TODAS"));
+
+        Chamado chamadoLoja105 = new Chamado();
+        chamadoLoja105.setIdChamado(2L);
+        chamadoLoja105.setCodigoLoja("105");
+        when(repository.buscarPorId(2L)).thenReturn(Optional.of(chamadoLoja105));
+
+        assertThrows(SecurityException.class,
+                () -> service.consultarDetalhe(2L, PerfilUsuario.LOJA, "011"));
+
+        Chamado consultado = service.consultarDetalhe(2L, PerfilUsuario.LOJA, "105");
+        assertEquals(2L, consultado.getIdChamado());
+    }
+
+    @Test
+    void deveAtualizarStatusApenasParaPerfilTiComValidacoesEHistorico() {
+        assertThrows(SecurityException.class,
+                () -> service.atualizarStatus(1L, StatusChamado.EM_ANDAMENTO, "Obs", "loja011", PerfilUsuario.LOJA));
+
+        assertThrows(IllegalArgumentException.class,
+                () -> service.atualizarStatus(1L, null, "Obs", "analista.ti", PerfilUsuario.TI));
+
+        assertThrows(IllegalArgumentException.class,
+                () -> service.atualizarStatus(1L, StatusChamado.EM_ANDAMENTO, "   ", "analista.ti", PerfilUsuario.TI));
+
+        when(repository.buscarPorId(404L)).thenReturn(Optional.empty());
+        assertThrows(NoSuchElementException.class,
+                () -> service.atualizarStatus(404L, StatusChamado.EM_ANDAMENTO, "Obs", "analista.ti", PerfilUsuario.TI));
+
+        Chamado chamado = new Chamado();
+        chamado.setIdChamado(1L);
+        chamado.setStatus(StatusChamado.ABERTO);
+        when(repository.buscarPorId(1L)).thenReturn(Optional.of(chamado));
+        when(repository.proximoIdHistorico()).thenReturn(50L);
+        when(repository.salvar(any(Chamado.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        Chamado atualizado = service.atualizarStatus(
+                1L, StatusChamado.CONCLUIDO, "  Resolvido no PDV  ", "analista.ti", PerfilUsuario.TI
+        );
+
+        assertEquals(StatusChamado.CONCLUIDO, atualizado.getStatus());
+        assertNotNull(atualizado.getAtualizadoEmFormatado());
+        assertEquals(1, atualizado.getHistorico().size());
+        assertEquals("Resolvido no PDV", atualizado.getHistorico().get(0).getObservacao());
+    }
+}
