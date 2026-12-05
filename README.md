@@ -72,3 +72,5 @@ Substituir o fluxo informal de abertura de ocorrências via WhatsApp e transcri�
 ### Contas Fictícias de Demonstração
 * **Perfil Colaborador (Loja 011):** usuário `loja011` | senha `Loja011@Demo`
 * **Perfil Analista de TI:** usuário `analista.ti` | senha `SuporteTi@Demo`
+
+* **Revisão Técnica:** Arquitetura em camadas validada com foco em segurança de erros (`include-stacktrace=never`), variáveis de ambiente PostgreSQL e acessibilidade operacional.
