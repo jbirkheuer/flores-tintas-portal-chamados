@@ -28,17 +28,17 @@ public class ChamadoRepository {
             unidades.put(codigo, new Unidade(idUnidade++, codigo, true));
         }
 
-        salvar(criarChamado("011", CategoriaChamado.IMPRESSORA_FISCAL, UrgenciaChamado.ALTA,
+        salvar(criarChamado("011", CategoriaChamado.IMPRESSORAS, UrgenciaChamado.ALTA,
                 StatusChamado.ABERTO,
-                "Impressora fiscal sem comunicação no caixa 02",
-                "Falha ao emitir cupom fiscal durante atendimento no caixa 02.",
+                "Impressora sem comunicação no caixa 02",
+                "Falha ao emitir cupom/documento no caixa 02.",
                 "evidencia-caixa02-ficticia.png", "loja011",
                 "Chamado aberto pela loja 011."));
 
-        salvar(criarChamado("105", CategoriaChamado.ERP_AUTCOM, UrgenciaChamado.CRITICA,
+        salvar(criarChamado("105", CategoriaChamado.RELATORIOS_AUTCOM, UrgenciaChamado.CRITICA,
                 StatusChamado.AGUARDANDO_CITEL,
-                "Retorno pendente no ERP AutCom / CITEL",
-                "Movimento fiscal aguardando retorno da fornecedora CITEL.",
+                "Retorno pendente em Relatórios (AutCom) / CITEL",
+                "Movimento fiscal/relatório aguardando retorno da fornecedora CITEL.",
                 "protocolo-citel-ficticio.png", "loja105",
                 "Encaminhado para acompanhamento junto à CITEL."));
 

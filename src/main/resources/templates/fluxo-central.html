@@ -21,6 +21,9 @@
             </div>
         </div>
         <div class="topo-acoes">
+            <button type="button" id="btnAltoContraste" class="btn btn-topo" aria-pressed="false">
+                Alto contraste
+            </button>
             <a th:href="@{/}" class="btn btn-topo">Início</a>
             <form th:action="@{/sair}" method="post">
                 <button type="submit" class="btn btn-topo">Sair</button>
@@ -29,7 +32,8 @@
     </div>
 </header>
 
-<main class="container">
+<main class="container"
+      th:attr="data-usuario=${usuario},data-perfil=${perfil.name()},data-unidade=${unidadeSessao}">
     <div class="grid-2">
         <section class="card" aria-labelledby="titulo-abertura">
             <div class="card-header">
@@ -37,7 +41,7 @@
                 <p>Registre a ocorrência para envio imediato ao suporte técnico.</p>
             </div>
 
-            <form th:action="@{/chamados}" th:object="${novoChamado}" method="post">
+            <form th:action="@{/chamados}" th:object="${novoChamado}" method="post" enctype="multipart/form-data">
                 <div class="campo">
                     <label for="codigoLoja">Unidade / Loja *</label>
                     <select id="codigoLoja" th:field="*{codigoLoja}" required>
@@ -51,6 +55,12 @@
                     <select id="categoria" th:field="*{categoria}" required>
                         <option th:each="cat : ${categorias}" th:value="${cat}" th:text="${cat.rotulo}"></option>
                     </select>
+                </div>
+
+                <div class="campo" id="campoModalidadeOutros" hidden>
+                    <label for="modalidadeOutros">Modalidade em Outros *</label>
+                    <input id="modalidadeOutros" type="text" th:field="*{modalidadeOutros}" maxlength="120"
+                           placeholder="Ex.: Telefonia, ar-condicionado, câmeras...">
                 </div>
 
                 <div class="campo">
@@ -78,6 +88,14 @@
                            placeholder="Ex.: evidencia-pdv-ficticia.png">
                 </div>
 
+                <div class="campo">
+                    <label for="arquivoEvidencia">Anexar evidências (opcional — imagens ou PDF, até 5 MB cada)</label>
+                    <input id="arquivoEvidencia" name="arquivoEvidencia" type="file"
+                           accept=".png,.jpg,.jpeg,.webp,.pdf,image/png,image/jpeg,image/webp,application/pdf"
+                           multiple>
+                    <small id="feedbackArquivoEvidencia" class="ajuda-campo"></small>
+                </div>
+
                 <button type="submit" class="btn btn-primario">Criar chamado</button>
             </form>
         </section>
@@ -86,6 +104,33 @@
             <div class="card-header">
                 <h2 id="titulo-fila" th:text="${perfil.name() == 'TI'} ? 'Gerenciar Fila de Chamados' : 'Acompanhamento da Loja'"></h2>
                 <p th:text="${perfil.name() == 'TI'} ? 'Ordenada por urgência e abertura. Filtre e trate os chamados.' : 'Chamados registrados pela sua unidade.'"></p>
+            </div>
+
+            <div id="notificacoesStatus" class="notificacao-status" role="status" aria-live="polite" hidden>
+                <div class="notificacao-conteudo">
+                    <strong id="notificacaoResumo">Atualizações de status detectadas.</strong>
+                    <ul id="notificacaoLista" class="notificacao-lista"></ul>
+                </div>
+                <button type="button" id="btnMarcarLidas" class="btn btn-secundario">Marcar como lidas</button>
+            </div>
+
+            <div id="indicadoresFila" class="indicadores-grid" aria-label="Indicadores da fila">
+                <div class="indicador-item">
+                    <span class="indicador-rotulo">Exibidos</span>
+                    <strong id="indTotal" class="indicador-valor">0</strong>
+                </div>
+                <div class="indicador-item">
+                    <span class="indicador-rotulo">Em aberto / andamento</span>
+                    <strong id="indAtivos" class="indicador-valor">0</strong>
+                </div>
+                <div class="indicador-item">
+                    <span class="indicador-rotulo">Concluídos</span>
+                    <strong id="indConcluidos" class="indicador-valor">0</strong>
+                </div>
+                <div class="indicador-item">
+                    <span class="indicador-rotulo" id="indEscopoRotulo">Por loja / categoria</span>
+                    <strong id="indEscopoDetalhe" class="indicador-valor indicador-texto">—</strong>
+                </div>
             </div>
 
             <form th:if="${perfil.name() == 'TI'}" th:action="@{/chamados}" method="get" class="filtros-bar">
@@ -121,6 +166,14 @@
                 </div>
             </form>
 
+            <div class="campo busca-rapida-box">
+                <label for="buscaRapida">Busca rápida (ID, loja, categoria ou palavra-chave)</label>
+                <div class="busca-rapida-linha">
+                    <input id="buscaRapida" type="search" placeholder="Ex.: #101, 011, impressora, tintométrica...">
+                    <button type="button" id="btnLimparBusca" class="btn btn-secundario">Limpar</button>
+                </div>
+            </div>
+
             <div class="tabela-wrap">
                 <table>
                     <thead>
@@ -132,8 +185,10 @@
                         <th>Ação</th>
                     </tr>
                     </thead>
-                    <tbody>
-                    <tr th:each="c : ${chamados}">
+                    <tbody id="corpoTabelaChamados">
+                    <tr th:each="c : ${chamados}"
+                        class="linha-chamado"
+                        th:attr="data-id=${c.idChamado},data-loja=${c.codigoLoja},data-categoria=${c.categoriaExibicao},data-status=${c.status.rotulo},data-status-code=${c.status.name()},data-titulo=${c.titulo}">
                         <td>
                             <strong th:text="'#' + ${c.idChamado}"></strong><br>
                             <span th:text="'Loja ' + ${c.codigoLoja}"></span>
@@ -142,13 +197,13 @@
                             <span class="badge badge-warn" th:text="${c.urgencia.rotulo}"></span>
                         </td>
                         <td>
-                            <span class="badge"
+                            <span class="badge status-badge"
                                   th:classappend="${c.status.name() == 'CONCLUIDO'} ? 'badge-ok' : (${c.status.name() == 'AGUARDANDO_CITEL'} ? 'badge-err' : 'badge-info')"
                                   th:text="${c.status.rotulo}"></span>
                         </td>
                         <td>
                             <strong th:text="${c.titulo}"></strong><br>
-                            <small th:text="${c.categoria.rotulo + ' • ' + c.atualizadoEmFormatado}"></small>
+                            <small th:text="${c.categoriaExibicao + ' • ' + c.atualizadoEmFormatado}"></small>
                         </td>
                         <td>
                             <a th:href="@{/chamados/{id}(id=${c.idChamado})}" class="btn btn-secundario"
@@ -157,9 +212,14 @@
                     </tr>
                     </tbody>
                 </table>
+                <p id="mensagemSemResultados" class="sem-resultados" hidden>
+                    Nenhum chamado corresponde ao termo pesquisado.
+                </p>
             </div>
         </section>
     </div>
 </main>
+
+<script th:src="@{/js/portal.js}"></script>
 </body>
 </html>

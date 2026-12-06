@@ -21,6 +21,9 @@ public class Chamado {
     @NotNull(message = "Selecione a categoria do chamado.")
     private CategoriaChamado categoria;
 
+    @Size(max = 120, message = "A modalidade de 'Outros' deve ter no máximo 120 caracteres.")
+    private String modalidadeOutros;
+
     @NotNull(message = "Selecione o nível de urgência.")
     private UrgenciaChamado urgencia;
 
@@ -64,6 +67,24 @@ public class Chamado {
 
     public void setCategoria(CategoriaChamado categoria) {
         this.categoria = categoria;
+    }
+
+    public String getModalidadeOutros() {
+        return modalidadeOutros;
+    }
+
+    public void setModalidadeOutros(String modalidadeOutros) {
+        this.modalidadeOutros = modalidadeOutros;
+    }
+
+    public String getCategoriaExibicao() {
+        if (categoria == null) {
+            return "";
+        }
+        if (categoria == CategoriaChamado.OUTROS && modalidadeOutros != null && !modalidadeOutros.isBlank()) {
+            return categoria.getRotulo() + " — " + modalidadeOutros.trim();
+        }
+        return categoria.getRotulo();
     }
 
     public UrgenciaChamado getUrgencia() {
