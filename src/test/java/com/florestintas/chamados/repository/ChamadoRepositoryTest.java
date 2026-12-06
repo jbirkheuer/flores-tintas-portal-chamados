@@ -46,7 +46,7 @@ class ChamadoRepositoryTest {
     void deveCriarChamadoComEvidenciaNulaOuComEspacosEHistoricoInicial() {
         Chamado comEspacos = repository.criarChamado(
                 "001",
-                CategoriaChamado.PDV,
+                CategoriaChamado.BALCAO_VENDAS,
                 UrgenciaChamado.BAIXA,
                 StatusChamado.ABERTO,
                 "Titulo teste",
@@ -80,9 +80,9 @@ class ChamadoRepositoryTest {
     void deveSalvarGerandoIdQuandoNuloEMantendoQuandoExistenteEBuscarPorId() {
         Chamado novo = new Chamado();
         novo.setCodigoLoja("015");
-        novo.setCategoria(CategoriaChamado.PDV);
+        novo.setCategoria(CategoriaChamado.CAIXA);
         novo.setUrgencia(UrgenciaChamado.ALTA);
-        novo.setTitulo("PDV offline");
+        novo.setTitulo("Caixa offline");
         novo.setDescricao("Sem rede no terminal");
 
         Chamado salvoNovo = repository.salvar(novo);
@@ -90,12 +90,12 @@ class ChamadoRepositoryTest {
 
         Optional<Chamado> encontrado = repository.buscarPorId(salvoNovo.getIdChamado());
         assertTrue(encontrado.isPresent());
-        assertEquals("PDV offline", encontrado.get().getTitulo());
+        assertEquals("Caixa offline", encontrado.get().getTitulo());
 
-        salvoNovo.setTitulo("PDV online novamente");
+        salvoNovo.setTitulo("Caixa online novamente");
         Chamado salvoAtualizado = repository.salvar(salvoNovo);
         assertEquals(salvoNovo.getIdChamado(), salvoAtualizado.getIdChamado());
-        assertEquals("PDV online novamente", repository.buscarPorId(salvoNovo.getIdChamado()).orElseThrow().getTitulo());
+        assertEquals("Caixa online novamente", repository.buscarPorId(salvoNovo.getIdChamado()).orElseThrow().getTitulo());
 
         assertTrue(repository.buscarPorId(-999L).isEmpty());
     }
@@ -117,9 +117,9 @@ class ChamadoRepositoryTest {
         assertEquals(1, loja105.size());
         assertEquals("105", loja105.get(0).getCodigoLoja());
 
-        List<Chamado> emBranco = repository.listarFiltrado("   ", CategoriaChamado.IMPRESSORA_FISCAL, StatusChamado.ABERTO);
+        List<Chamado> emBranco = repository.listarFiltrado("   ", CategoriaChamado.IMPRESSORAS, StatusChamado.ABERTO);
         assertEquals(1, emBranco.size());
-        assertEquals(CategoriaChamado.IMPRESSORA_FISCAL, emBranco.get(0).getCategoria());
+        assertEquals(CategoriaChamado.IMPRESSORAS, emBranco.get(0).getCategoria());
         assertEquals(StatusChamado.ABERTO, emBranco.get(0).getStatus());
         assertNotEquals(loja105.get(0).getIdChamado(), emBranco.get(0).getIdChamado());
     }
@@ -131,12 +131,12 @@ class ChamadoRepositoryTest {
         assertEquals("011", loja011.get(0).getCodigoLoja());
 
         List<Chamado> exato = repository.listarFiltrado(
-                "011", CategoriaChamado.IMPRESSORA_FISCAL, StatusChamado.ABERTO
+                "011", CategoriaChamado.IMPRESSORAS, StatusChamado.ABERTO
         );
         assertEquals(1, exato.size());
 
         List<Chamado> semMatch = repository.listarFiltrado(
-                "011", CategoriaChamado.PDV, StatusChamado.CONCLUIDO
+                "011", CategoriaChamado.CAIXA, StatusChamado.CONCLUIDO
         );
         assertTrue(semMatch.isEmpty());
     }

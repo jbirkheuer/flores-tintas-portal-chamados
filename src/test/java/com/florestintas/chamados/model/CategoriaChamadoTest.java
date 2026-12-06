@@ -8,21 +8,27 @@ class CategoriaChamadoTest {
 
     @Test
     void deveConterTodasAsCategoriasComRotulosEsperados() {
-        assertEquals(5, CategoriaChamado.values().length);
+        assertEquals(7, CategoriaChamado.values().length);
 
-        assertEquals("PDV / Frente de Caixa", CategoriaChamado.PDV.getRotulo());
-        assertEquals(CategoriaChamado.PDV, CategoriaChamado.valueOf("PDV"));
+        assertEquals("Balcão/Vendas", CategoriaChamado.BALCAO_VENDAS.getRotulo());
+        assertEquals(CategoriaChamado.BALCAO_VENDAS, CategoriaChamado.valueOf("BALCAO_VENDAS"));
 
-        assertEquals("Impressora Fiscal", CategoriaChamado.IMPRESSORA_FISCAL.getRotulo());
-        assertEquals(CategoriaChamado.IMPRESSORA_FISCAL, CategoriaChamado.valueOf("IMPRESSORA_FISCAL"));
+        assertEquals("Caixa", CategoriaChamado.CAIXA.getRotulo());
+        assertEquals(CategoriaChamado.CAIXA, CategoriaChamado.valueOf("CAIXA"));
+
+        assertEquals("Impressoras", CategoriaChamado.IMPRESSORAS.getRotulo());
+        assertEquals(CategoriaChamado.IMPRESSORAS, CategoriaChamado.valueOf("IMPRESSORAS"));
 
         assertEquals("Máquina Tintométrica", CategoriaChamado.MAQUINA_TINTOMETRICA.getRotulo());
         assertEquals(CategoriaChamado.MAQUINA_TINTOMETRICA, CategoriaChamado.valueOf("MAQUINA_TINTOMETRICA"));
 
-        assertEquals("ERP AutCom / CITEL", CategoriaChamado.ERP_AUTCOM.getRotulo());
-        assertEquals(CategoriaChamado.ERP_AUTCOM, CategoriaChamado.valueOf("ERP_AUTCOM"));
+        assertEquals("Relatórios (AutCom)", CategoriaChamado.RELATORIOS_AUTCOM.getRotulo());
+        assertEquals(CategoriaChamado.RELATORIOS_AUTCOM, CategoriaChamado.valueOf("RELATORIOS_AUTCOM"));
 
-        assertEquals("Outros / Infraestrutura", CategoriaChamado.OUTROS.getRotulo());
+        assertEquals("Infraestrutura", CategoriaChamado.INFRAESTRUTURA.getRotulo());
+        assertEquals(CategoriaChamado.INFRAESTRUTURA, CategoriaChamado.valueOf("INFRAESTRUTURA"));
+
+        assertEquals("Outros", CategoriaChamado.OUTROS.getRotulo());
         assertEquals(CategoriaChamado.OUTROS, CategoriaChamado.valueOf("OUTROS"));
     }
 }

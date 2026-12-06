@@ -2,8 +2,8 @@ package com.florestintas.chamados.controller;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -126,10 +126,12 @@ class PortalControllerTest {
 
         Chamado c = new Chamado();
         c.setIdChamado(10L);
-        when(chamadoService.listarFila(PerfilUsuario.LOJA, "011", "011", CategoriaChamado.PDV, StatusChamado.ABERTO))
+        when(chamadoService.listarFila(
+                PerfilUsuario.LOJA, "011", "011", CategoriaChamado.BALCAO_VENDAS, StatusChamado.ABERTO))
                 .thenReturn(List.of(c));
 
-        String view = controller.fluxoCentral(session, model, "011", CategoriaChamado.PDV, StatusChamado.ABERTO);
+        String view = controller.fluxoCentral(
+                session, model, "011", CategoriaChamado.BALCAO_VENDAS, StatusChamado.ABERTO);
 
         assertEquals("fluxo-central", view);
         Chamado novoChamado = (Chamado) model.getAttribute("novoChamado");
@@ -151,7 +153,7 @@ class PortalControllerTest {
         assertEquals("fluxo-central", view);
         Chamado novoChamado = (Chamado) model.getAttribute("novoChamado");
         assertNotNull(novoChamado);
-        assertEquals(null, novoChamado.getCodigoLoja());
+        assertNull(novoChamado.getCodigoLoja());
     }
 
     @Test
@@ -189,7 +191,7 @@ class PortalControllerTest {
 
         Chamado entrada = new Chamado();
         entrada.setCodigoLoja("001");
-        entrada.setCategoria(CategoriaChamado.ERP_AUTCOM);
+        entrada.setCategoria(CategoriaChamado.RELATORIOS_AUTCOM);
         entrada.setUrgencia(UrgenciaChamado.CRITICA);
         entrada.setTitulo("Erro de sincronização");
         entrada.setDescricao("Falha no envio de dados para o servidor");

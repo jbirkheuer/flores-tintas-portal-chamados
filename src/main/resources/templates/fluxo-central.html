@@ -53,6 +53,12 @@
                     </select>
                 </div>
 
+                <div class="campo" id="campoModalidadeOutros" style="display: none;">
+                    <label for="modalidadeOutros">Modalidade em Outros *</label>
+                    <input id="modalidadeOutros" type="text" th:field="*{modalidadeOutros}" maxlength="120"
+                           placeholder="Ex.: Telefonia, ar-condicionado, câmeras...">
+                </div>
+
                 <div class="campo">
                     <label for="urgencia">Urgência *</label>
                     <select id="urgencia" th:field="*{urgencia}" required>
@@ -148,7 +154,7 @@
                         </td>
                         <td>
                             <strong th:text="${c.titulo}"></strong><br>
-                            <small th:text="${c.categoria.rotulo + ' • ' + c.atualizadoEmFormatado}"></small>
+                            <small th:text="${c.categoriaExibicao + ' • ' + c.atualizadoEmFormatado}"></small>
                         </td>
                         <td>
                             <a th:href="@{/chamados/{id}(id=${c.idChamado})}" class="btn btn-secundario"
@@ -161,5 +167,29 @@
         </section>
     </div>
 </main>
+
+<script>
+    (function () {
+        const selectCategoria = document.getElementById('categoria');
+        const campoOutros = document.getElementById('campoModalidadeOutros');
+        const inputOutros = document.getElementById('modalidadeOutros');
+
+        if (!selectCategoria || !campoOutros || !inputOutros) {
+            return;
+        }
+
+        function atualizarCampoOutros() {
+            const isOutros = selectCategoria.value === 'OUTROS';
+            campoOutros.style.display = isOutros ? '' : 'none';
+            inputOutros.required = isOutros;
+            if (!isOutros) {
+                inputOutros.value = '';
+            }
+        }
+
+        selectCategoria.addEventListener('change', atualizarCampoOutros);
+        atualizarCampoOutros();
+    })();
+</script>
 </body>
 </html>

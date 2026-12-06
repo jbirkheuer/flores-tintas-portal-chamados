@@ -5,7 +5,6 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.verify;
@@ -77,9 +76,9 @@ class ChamadoServiceTest {
     void deveAbrirChamadoForcandoUnidadeDaSessaoParaPerfilLoja() {
         Chamado entrada = new Chamado();
         entrada.setCodigoLoja("999");
-        entrada.setCategoria(CategoriaChamado.PDV);
+        entrada.setCategoria(CategoriaChamado.CAIXA);
         entrada.setUrgencia(UrgenciaChamado.ALTA);
-        entrada.setTitulo("  PDV sem resposta  ");
+        entrada.setTitulo("  Caixa sem resposta  ");
         entrada.setDescricao("  Caixa 01 congelou  ");
         entrada.setReferenciaEvidencia("  foto.png  ");
 
@@ -89,10 +88,10 @@ class ChamadoServiceTest {
 
         when(repository.criarChamado(
                 eq("011"),
-                eq(CategoriaChamado.PDV),
+                eq(CategoriaChamado.CAIXA),
                 eq(UrgenciaChamado.ALTA),
                 eq(StatusChamado.ABERTO),
-                eq("PDV sem resposta"),
+                eq("Caixa sem resposta"),
                 eq("Caixa 01 congelou"),
                 eq("foto.png"),
                 eq("loja011"),
@@ -111,9 +110,9 @@ class ChamadoServiceTest {
     void deveAbrirChamadoUsandoLojaInformadaParaPerfilTiSemEvidencia() {
         Chamado entrada = new Chamado();
         entrada.setCodigoLoja("105");
-        entrada.setCategoria(CategoriaChamado.ERP_AUTCOM);
+        entrada.setCategoria(CategoriaChamado.RELATORIOS_AUTCOM);
         entrada.setUrgencia(UrgenciaChamado.CRITICA);
-        entrada.setTitulo("Falha ERP");
+        entrada.setTitulo("Falha no relatório AutCom");
         entrada.setDescricao("Erro no lote");
         entrada.setReferenciaEvidencia("   ");
 
@@ -121,10 +120,10 @@ class ChamadoServiceTest {
         criado.setCodigoLoja("105");
         when(repository.criarChamado(
                 eq("105"),
-                eq(CategoriaChamado.ERP_AUTCOM),
+                eq(CategoriaChamado.RELATORIOS_AUTCOM),
                 eq(UrgenciaChamado.CRITICA),
                 eq(StatusChamado.ABERTO),
-                eq("Falha ERP"),
+                eq("Falha no relatório AutCom"),
                 eq("Erro no lote"),
                 eq(""),
                 eq("analista.ti"),
@@ -147,7 +146,7 @@ class ChamadoServiceTest {
 
         Chamado xss = new Chamado();
         xss.setCodigoLoja("011");
-        xss.setCategoria(CategoriaChamado.PDV);
+        xss.setCategoria(CategoriaChamado.BALCAO_VENDAS);
         xss.setUrgencia(UrgenciaChamado.BAIXA);
         xss.setTitulo("Teste");
         xss.setDescricao("Teste");
@@ -160,11 +159,11 @@ class ChamadoServiceTest {
     @Test
     void deveListarFilaRespeitandoUnidadeParaLojaEFiltroLivreParaTi() {
         Chamado c = new Chamado();
-        when(repository.listarFiltrado("011", CategoriaChamado.PDV, StatusChamado.ABERTO))
+        when(repository.listarFiltrado("011", CategoriaChamado.CAIXA, StatusChamado.ABERTO))
                 .thenReturn(List.of(c));
 
         List<Chamado> filaLoja = service.listarFila(
-                PerfilUsuario.LOJA, "011", "105", CategoriaChamado.PDV, StatusChamado.ABERTO
+                PerfilUsuario.LOJA, "011", "105", CategoriaChamado.CAIXA, StatusChamado.ABERTO
         );
         assertEquals(1, filaLoja.size());
 
@@ -216,12 +215,12 @@ class ChamadoServiceTest {
         when(repository.salvar(any(Chamado.class))).thenAnswer(inv -> inv.getArgument(0));
 
         Chamado atualizado = service.atualizarStatus(
-                1L, StatusChamado.CONCLUIDO, "  Resolvido no PDV  ", "analista.ti", PerfilUsuario.TI
+                1L, StatusChamado.CONCLUIDO, "  Resolvido no caixa  ", "analista.ti", PerfilUsuario.TI
         );
 
         assertEquals(StatusChamado.CONCLUIDO, atualizado.getStatus());
         assertNotNull(atualizado.getAtualizadoEmFormatado());
         assertEquals(1, atualizado.getHistorico().size());
-        assertEquals("Resolvido no PDV", atualizado.getHistorico().get(0).getObservacao());
+        assertEquals("Resolvido no caixa", atualizado.getHistorico().get(0).getObservacao());
     }
 }

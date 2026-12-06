@@ -17,6 +17,7 @@ class ChamadoTest {
         Chamado chamado = new Chamado();
 
         assertEquals(StatusChamado.ABERTO, chamado.getStatus());
+        assertEquals("", chamado.getCategoriaExibicao());
         assertNotNull(chamado.getHistorico());
         assertTrue(chamado.getHistorico().isEmpty());
         assertEquals("", chamado.getCriadoEmFormatado());
@@ -34,12 +35,12 @@ class ChamadoTest {
 
         chamado.setIdChamado(100L);
         chamado.setCodigoLoja("011");
-        chamado.setCategoria(CategoriaChamado.PDV);
+        chamado.setCategoria(CategoriaChamado.CAIXA);
         chamado.setUrgencia(UrgenciaChamado.ALTA);
         chamado.setStatus(StatusChamado.CONCLUIDO);
-        chamado.setTitulo("PDV travando na emissão");
+        chamado.setTitulo("Caixa travando na emissão");
         chamado.setDescricao("Caixa 02 congela ao finalizar NFC-e");
-        chamado.setReferenciaEvidencia("print_pdv.png");
+        chamado.setReferenciaEvidencia("print_caixa.png");
         chamado.setAbertoPorLogin("loja011");
         chamado.setCriadoEm(criado);
         chamado.setAtualizadoEm(atualizado);
@@ -49,16 +50,27 @@ class ChamadoTest {
 
         assertEquals(100L, chamado.getIdChamado());
         assertEquals("011", chamado.getCodigoLoja());
-        assertEquals(CategoriaChamado.PDV, chamado.getCategoria());
+        assertEquals(CategoriaChamado.CAIXA, chamado.getCategoria());
+        assertEquals("Caixa", chamado.getCategoriaExibicao());
         assertEquals(UrgenciaChamado.ALTA, chamado.getUrgencia());
         assertEquals(StatusChamado.CONCLUIDO, chamado.getStatus());
-        assertEquals("PDV travando na emissão", chamado.getTitulo());
+        assertEquals("Caixa travando na emissão", chamado.getTitulo());
         assertEquals("Caixa 02 congela ao finalizar NFC-e", chamado.getDescricao());
-        assertEquals("print_pdv.png", chamado.getReferenciaEvidencia());
+        assertEquals("print_caixa.png", chamado.getReferenciaEvidencia());
         assertEquals("loja011", chamado.getAbertoPorLogin());
         assertEquals(criado.format(fmt), chamado.getCriadoEmFormatado());
         assertEquals(atualizado.format(fmt), chamado.getAtualizadoEmFormatado());
         assertEquals(1, chamado.getHistorico().size());
         assertEquals(item, chamado.getHistorico().get(0));
+    }
+
+    @Test
+    void deveExibirModalidadeQuandoCategoriaForOutrosComTexto() {
+        Chamado chamado = new Chamado();
+        chamado.setCategoria(CategoriaChamado.OUTROS);
+        chamado.setModalidadeOutros("  Telefonia VOIP  ");
+
+        assertEquals("  Telefonia VOIP  ", chamado.getModalidadeOutros());
+        assertEquals("Outros — Telefonia VOIP", chamado.getCategoriaExibicao());
     }
 }
