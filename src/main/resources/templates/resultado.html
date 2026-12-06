@@ -20,6 +20,9 @@
             </div>
         </div>
         <div class="topo-acoes">
+            <button type="button" id="btnAltoContraste" class="btn btn-topo" aria-pressed="false">
+                Alto contraste
+            </button>
             <a th:href="@{/chamados}" class="btn btn-topo">Voltar para Chamados</a>
             <a th:href="@{/}" class="btn btn-topo">Início</a>
         </div>
@@ -30,7 +33,7 @@
     <div th:class="'alerta ' + (${tipoAlerta == 'SUCESSO'} ? 'alerta-sucesso' : (${tipoAlerta == 'ERRO' or tipoAlerta == 'BLOQUEIO'} ? 'alerta-erro' : 'alerta-aviso'))"
          role="alert">
         <strong th:text="${tituloAlerta}"></strong>
-        <p style="margin: 0.35rem 0 0;" th:text="${mensagemAlerta}"></p>
+        <p class="alerta-texto" th:text="${mensagemAlerta}"></p>
         <ul class="info-lista" th:if="${errosValidacao != null}">
             <li th:each="err : ${errosValidacao}" th:text="${err.defaultMessage}"></li>
         </ul>
@@ -99,10 +102,12 @@
             <li th:each="h : ${chamado.historico}">
                 <strong th:text="${h.statusNovo.rotulo}"></strong>
                 <small th:text="' • ' + ${h.dataFormatada} + ' • por ' + ${h.autorLogin}"></small>
-                <p style="margin: 0.35rem 0 0;" th:text="${h.observacao}"></p>
+                <p class="timeline-obs" th:text="${h.observacao}"></p>
             </li>
         </ul>
     </section>
 </main>
+
+<script th:src="@{/js/portal.js}"></script>
 </body>
 </html>

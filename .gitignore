@@ -1,3 +1,6 @@
+# Arquivos enviados e evidências locais
+uploads/
+
 # Build e dependências do Maven
 target/
 !.mvn/wrapper/maven-wrapper.jar

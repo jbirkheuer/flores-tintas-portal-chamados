@@ -17,11 +17,13 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.mock.web.MockHttpSession;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.ui.ExtendedModelMap;
 import org.springframework.ui.Model;
 import org.springframework.validation.BeanPropertyBindingResult;
 import org.springframework.validation.BindingResult;
 import org.springframework.validation.FieldError;
+import org.springframework.web.multipart.MultipartFile;
 
 import com.florestintas.chamados.model.CategoriaChamado;
 import com.florestintas.chamados.model.Chamado;
@@ -161,7 +163,7 @@ class PortalControllerTest {
         Chamado chamado = new Chamado();
         BindingResult bindingResult = new BeanPropertyBindingResult(chamado, "novoChamado");
 
-        String view = controller.abrirChamado(chamado, bindingResult, session, model);
+        String view = controller.abrirChamado(chamado, bindingResult, null, session, model);
 
         assertTrue(view.startsWith("redirect:/?erroLogin="));
     }
@@ -176,7 +178,7 @@ class PortalControllerTest {
         BeanPropertyBindingResult bindingResult = new BeanPropertyBindingResult(chamado, "novoChamado");
         bindingResult.addError(new FieldError("novoChamado", "titulo", "Informe um título curto"));
 
-        String view = controller.abrirChamado(chamado, bindingResult, session, model);
+        String view = controller.abrirChamado(chamado, bindingResult, null, session, model);
 
         assertEquals("resultado", view);
         assertEquals("ERRO", model.getAttribute("tipoAlerta"));
@@ -196,20 +198,83 @@ class PortalControllerTest {
         entrada.setTitulo("Erro de sincronização");
         entrada.setDescricao("Falha no envio de dados para o servidor");
 
+        MockMultipartFile arquivo = new MockMultipartFile(
+                "arquivoEvidencia", "evidencia.png", "image/png", "dados".getBytes());
+        MultipartFile[] arquivos = new MultipartFile[]{arquivo};
+
         Chamado salvo = new Chamado();
         salvo.setIdChamado(42L);
         salvo.setCodigoLoja("001");
         salvo.setStatus(StatusChamado.ABERTO);
 
         BindingResult bindingResult = new BeanPropertyBindingResult(entrada, "novoChamado");
-        when(chamadoService.abrirChamado(entrada, "loja001", PerfilUsuario.LOJA, "001")).thenReturn(salvo);
+        when(chamadoService.abrirChamado(entrada, "loja001", PerfilUsuario.LOJA, "001", arquivos))
+                .thenReturn(salvo);
 
-        String view = controller.abrirChamado(entrada, bindingResult, session, model);
+        String view = controller.abrirChamado(entrada, bindingResult, arquivos, session, model);
 
         assertEquals("resultado", view);
         assertEquals("SUCESSO", model.getAttribute("tipoAlerta"));
         assertEquals(salvo, model.getAttribute("chamado"));
-        verify(chamadoService).abrirChamado(entrada, "loja001", PerfilUsuario.LOJA, "001");
+        verify(chamadoService).abrirChamado(entrada, "loja001", PerfilUsuario.LOJA, "001", arquivos);
+    }
+
+    @Test
+    void deveAbrirChamadoComMultiplosArquivosComSucesso() {
+        session.setAttribute("perfil", PerfilUsuario.LOJA);
+        session.setAttribute("usuario", "loja001");
+        session.setAttribute("unidadeSessao", "001");
+
+        Chamado entrada = new Chamado();
+        entrada.setCodigoLoja("001");
+        entrada.setCategoria(CategoriaChamado.CAIXA);
+        entrada.setUrgencia(UrgenciaChamado.ALTA);
+        entrada.setTitulo("Falha no PDV");
+        entrada.setDescricao("Foto e comprovante anexados");
+
+        MockMultipartFile arq1 = new MockMultipartFile(
+                "arquivoEvidencia", "foto1.png", "image/png", "img1".getBytes());
+        MockMultipartFile arq2 = new MockMultipartFile(
+                "arquivoEvidencia", "comprovante.pdf", "application/pdf", "pdf1".getBytes());
+        MultipartFile[] arquivos = new MultipartFile[]{arq1, arq2};
+
+        Chamado salvo = new Chamado();
+        salvo.setIdChamado(43L);
+        salvo.setCodigoLoja("001");
+        salvo.setStatus(StatusChamado.ABERTO);
+
+        BindingResult bindingResult = new BeanPropertyBindingResult(entrada, "novoChamado");
+        when(chamadoService.abrirChamado(entrada, "loja001", PerfilUsuario.LOJA, "001", arquivos))
+                .thenReturn(salvo);
+
+        String view = controller.abrirChamado(entrada, bindingResult, arquivos, session, model);
+
+        assertEquals("resultado", view);
+        assertEquals("SUCESSO", model.getAttribute("tipoAlerta"));
+        assertEquals(salvo, model.getAttribute("chamado"));
+        verify(chamadoService).abrirChamado(entrada, "loja001", PerfilUsuario.LOJA, "001", arquivos);
+    }
+
+    @Test
+    void deveRetornarErroQuandoServiceRejeitarAnexoInvalido() {
+        session.setAttribute("perfil", PerfilUsuario.LOJA);
+        session.setAttribute("usuario", "loja001");
+        session.setAttribute("unidadeSessao", "001");
+
+        Chamado entrada = new Chamado();
+        MockMultipartFile arquivo = new MockMultipartFile(
+                "arquivoEvidencia", "malicioso.exe", "application/octet-stream", "x".getBytes());
+        MultipartFile[] arquivos = new MultipartFile[]{arquivo};
+        BindingResult bindingResult = new BeanPropertyBindingResult(entrada, "novoChamado");
+
+        when(chamadoService.abrirChamado(entrada, "loja001", PerfilUsuario.LOJA, "001", arquivos))
+                .thenThrow(new IllegalArgumentException("Formato de anexo inválido."));
+
+        String view = controller.abrirChamado(entrada, bindingResult, arquivos, session, model);
+
+        assertEquals("resultado", view);
+        assertEquals("ERRO", model.getAttribute("tipoAlerta"));
+        assertEquals("Formato de anexo inválido.", model.getAttribute("mensagemAlerta"));
     }
 
     @Test

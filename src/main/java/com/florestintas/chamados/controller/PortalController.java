@@ -5,10 +5,12 @@ import com.florestintas.chamados.repository.ChamadoRepository;
 import com.florestintas.chamados.service.ChamadoService;
 import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
+import org.springframework.http.MediaType;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 @Controller
 public class PortalController {
@@ -85,9 +87,10 @@ public class PortalController {
         return "fluxo-central";
     }
 
-    @PostMapping("/chamados")
+    @PostMapping(value = "/chamados", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public String abrirChamado(@Valid @ModelAttribute("novoChamado") Chamado novoChamado,
                                BindingResult bindingResult,
+                               @RequestParam(value = "arquivoEvidencia", required = false) MultipartFile[] arquivosEvidencia,
                                HttpSession session,
                                Model model) {
         PerfilUsuario perfil = (PerfilUsuario) session.getAttribute("perfil");
@@ -108,15 +111,24 @@ public class PortalController {
             return "resultado";
         }
 
-        Chamado salvo = chamadoService.abrirChamado(novoChamado, usuario, perfil, unidadeSessao);
-        model.addAttribute("tipoAlerta", "SUCESSO");
-        model.addAttribute("tituloAlerta", "Chamado #" + salvo.getIdChamado() + " registrado com sucesso");
-        model.addAttribute("mensagemAlerta", "Gravado com status Aberto na unidade " + salvo.getCodigoLoja() + " e registrado no histórico.");
-        model.addAttribute("chamado", salvo);
-        model.addAttribute("statuses", StatusChamado.values());
-        model.addAttribute("perfil", perfil);
-        model.addAttribute("usuario", usuario);
-        return "resultado";
+        try {
+            Chamado salvo = chamadoService.abrirChamado(novoChamado, usuario, perfil, unidadeSessao, arquivosEvidencia);
+            model.addAttribute("tipoAlerta", "SUCESSO");
+            model.addAttribute("tituloAlerta", "Chamado #" + salvo.getIdChamado() + " registrado com sucesso");
+            model.addAttribute("mensagemAlerta", "Gravado com status Aberto na unidade " + salvo.getCodigoLoja() + " e registrado no histórico.");
+            model.addAttribute("chamado", salvo);
+            model.addAttribute("statuses", StatusChamado.values());
+            model.addAttribute("perfil", perfil);
+            model.addAttribute("usuario", usuario);
+            return "resultado";
+        } catch (IllegalArgumentException ex) {
+            model.addAttribute("tipoAlerta", "ERRO");
+            model.addAttribute("tituloAlerta", "Anexo inválido");
+            model.addAttribute("mensagemAlerta", ex.getMessage());
+            model.addAttribute("perfil", perfil);
+            model.addAttribute("usuario", usuario);
+            return "resultado";
+        }
     }
 
     @GetMapping("/chamados/{id}")

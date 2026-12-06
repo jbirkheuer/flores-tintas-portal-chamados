@@ -10,6 +10,8 @@ import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.Optional;
@@ -17,8 +19,10 @@ import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.io.TempDir;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
@@ -36,13 +40,16 @@ class ChamadoServiceTest {
     @Mock
     private ChamadoRepository repository;
 
+    @TempDir
+    Path tempDir;
+
     private PasswordEncoder passwordEncoder;
     private ChamadoService service;
 
     @BeforeEach
     void setUp() {
         passwordEncoder = new BCryptPasswordEncoder(4);
-        service = new ChamadoService(repository, passwordEncoder);
+        service = new ChamadoService(repository, passwordEncoder, tempDir.toString());
         lenient().when(repository.existeUnidadeAtiva("011")).thenReturn(true);
         lenient().when(repository.existeUnidadeAtiva("105")).thenReturn(true);
     }
@@ -104,6 +111,121 @@ class ChamadoServiceTest {
         assertNotNull(resultado);
         assertEquals("011", resultado.getCodigoLoja());
         verify(repository).salvar(criado);
+    }
+
+    @Test
+    void deveSalvarArquivoEvidenciaValidoESobrescreverReferenciaComNomeArmazenado() throws Exception {
+        Chamado entrada = new Chamado();
+        entrada.setCodigoLoja("011");
+        entrada.setCategoria(CategoriaChamado.CAIXA);
+        entrada.setUrgencia(UrgenciaChamado.ALTA);
+        entrada.setTitulo("Comprovante ilegível");
+        entrada.setDescricao("Impressora térmica falhou");
+
+        MockMultipartFile arquivo = new MockMultipartFile(
+                "arquivoEvidencia",
+                "comprovante.png",
+                "image/png",
+                "conteudo-imagem".getBytes()
+        );
+
+        Chamado criado = new Chamado();
+        criado.setCodigoLoja("011");
+        when(repository.criarChamado(
+                eq("011"),
+                eq(CategoriaChamado.CAIXA),
+                eq(UrgenciaChamado.ALTA),
+                eq(StatusChamado.ABERTO),
+                eq("Comprovante ilegível"),
+                eq("Impressora térmica falhou"),
+                any(String.class),
+                eq("loja011"),
+                eq("Chamado aberto pela unidade 011.")
+        )).thenAnswer(inv -> {
+            String refSalva = inv.getArgument(6);
+            assertTrue(refSalva.endsWith(" (comprovante.png)"));
+            String uuidNome = refSalva.substring(0, refSalva.indexOf(" "));
+            assertTrue(Files.exists(tempDir.resolve(uuidNome)));
+            return criado;
+        });
+        when(repository.salvar(criado)).thenReturn(criado);
+
+        Chamado resultado = service.abrirChamado(entrada, "loja011", PerfilUsuario.LOJA, "011", arquivo);
+        assertNotNull(resultado);
+    }
+
+    @Test
+    void deveSalvarMultiplosArquivosEvidenciaValidosSeparadosPorPipe() throws Exception {
+        Chamado entrada = new Chamado();
+        entrada.setCodigoLoja("011");
+        entrada.setCategoria(CategoriaChamado.CAIXA);
+        entrada.setUrgencia(UrgenciaChamado.ALTA);
+        entrada.setTitulo("Duas evidências no caixa");
+        entrada.setDescricao("Foto do erro e cupom em PDF");
+
+        MockMultipartFile arq1 = new MockMultipartFile(
+                "arquivoEvidencia", "erro.jpg", "image/jpeg", "jpg".getBytes());
+        MockMultipartFile arq2 = new MockMultipartFile(
+                "arquivoEvidencia", "cupom.pdf", "application/pdf", "pdf".getBytes());
+
+        Chamado criado = new Chamado();
+        criado.setCodigoLoja("011");
+        when(repository.criarChamado(
+                eq("011"),
+                eq(CategoriaChamado.CAIXA),
+                eq(UrgenciaChamado.ALTA),
+                eq(StatusChamado.ABERTO),
+                eq("Duas evidências no caixa"),
+                eq("Foto do erro e cupom em PDF"),
+                any(String.class),
+                eq("loja011"),
+                eq("Chamado aberto pela unidade 011.")
+        )).thenAnswer(inv -> {
+            String refSalva = inv.getArgument(6);
+            String[] partes = refSalva.split(" \\| ");
+            assertEquals(2, partes.length);
+            assertTrue(partes[0].endsWith(" (erro.jpg)"));
+            assertTrue(partes[1].endsWith(" (cupom.pdf)"));
+            assertTrue(Files.exists(tempDir.resolve(partes[0].substring(0, partes[0].indexOf(" ")))));
+            assertTrue(Files.exists(tempDir.resolve(partes[1].substring(0, partes[1].indexOf(" ")))));
+            return criado;
+        });
+        when(repository.salvar(criado)).thenReturn(criado);
+
+        Chamado resultado = service.abrirChamado(
+                entrada, "loja011", PerfilUsuario.LOJA, "011", new MockMultipartFile[]{arq1, arq2});
+        assertNotNull(resultado);
+    }
+
+    @Test
+    void deveRejeitarArquivoEvidenciaComExtensaoInvalidaOuTamanhoMaiorQue5Mb() {
+        Chamado entrada = new Chamado();
+        entrada.setCodigoLoja("011");
+        entrada.setCategoria(CategoriaChamado.CAIXA);
+        entrada.setUrgencia(UrgenciaChamado.ALTA);
+        entrada.setTitulo("Teste anexo");
+        entrada.setDescricao("Descrição");
+
+        MockMultipartFile scriptInvalido = new MockMultipartFile(
+                "arquivoEvidencia",
+                "payload.exe",
+                "application/octet-stream",
+                "MZ".getBytes()
+        );
+
+        assertThrows(IllegalArgumentException.class,
+                () -> service.abrirChamado(entrada, "loja011", PerfilUsuario.LOJA, "011", scriptInvalido));
+
+        byte[] grande = new byte[5 * 1024 * 1024 + 1];
+        MockMultipartFile arquivoGrande = new MockMultipartFile(
+                "arquivoEvidencia",
+                "grande.pdf",
+                "application/pdf",
+                grande
+        );
+
+        assertThrows(IllegalArgumentException.class,
+                () -> service.abrirChamado(entrada, "loja011", PerfilUsuario.LOJA, "011", arquivoGrande));
     }
 
     @Test

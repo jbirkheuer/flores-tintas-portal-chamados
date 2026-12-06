@@ -24,7 +24,9 @@
     --radius: 10px;
 }
 
-* {
+*,
+*::before,
+*::after {
     box-sizing: border-box;
 }
 
@@ -251,6 +253,66 @@ textarea {
     align-items: start;
 }
 
+/* Notificações de mudança de status */
+.notificacao-status {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.95rem 1.15rem;
+    margin-bottom: 1.15rem;
+    border-radius: var(--radius);
+    background: var(--info-bg);
+    color: var(--info-fg);
+    border: 1px solid #7dd3fc;
+    border-left: 6px solid var(--accent);
+    box-shadow: var(--shadow-sm);
+}
+
+.notificacao-lista {
+    margin: 0.45rem 0 0;
+    padding-left: 1.15rem;
+    font-size: 0.885rem;
+}
+
+.notificacao-lista li {
+    margin-bottom: 0.25rem;
+}
+
+/* Indicadores rápidos da fila */
+.indicadores-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.75rem;
+    margin-bottom: 1.15rem;
+}
+
+.indicador-item {
+    padding: 0.75rem 0.9rem;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface-alt);
+}
+
+.indicador-rotulo {
+    display: block;
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--muted);
+}
+
+.indicador-valor {
+    display: block;
+    margin-top: 0.2rem;
+    font-size: 1.15rem;
+    font-weight: 800;
+    color: var(--text);
+}
+
+.indicador-texto {
+    font-size: 0.9rem;
+}
+
 .filtros-bar {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
@@ -261,6 +323,34 @@ textarea {
     border-radius: 8px;
     border: 1px solid #e2e8f0;
     margin-bottom: 1.15rem;
+}
+
+/* Busca rápida */
+.busca-rapida-box {
+    margin-bottom: 1.1rem;
+}
+
+.busca-rapida-linha {
+    display: flex;
+    gap: 0.65rem;
+    align-items: stretch;
+}
+
+.busca-rapida-linha input {
+    flex: 1;
+}
+
+.chamado-atualizado {
+    background: var(--primary-soft);
+    box-shadow: inset 4px 0 0 var(--primary);
+}
+
+.sem-resultados {
+    margin: 0;
+    padding: 1rem;
+    font-size: 0.925rem;
+    color: var(--muted);
+    text-align: center;
 }
 
 .tabela-wrap {
@@ -302,6 +392,10 @@ tbody tr:hover {
     background: #f8fafc;
 }
 
+tbody tr.chamado-atualizado:hover {
+    background: var(--primary-soft);
+}
+
 .badge {
     display: inline-flex;
     align-items: center;
@@ -309,7 +403,7 @@ tbody tr:hover {
     border-radius: 999px;
     font-size: 0.825rem;
     font-weight: 700;
-    border: 1px solid currentColor;
+    border: 1.5px solid currentColor;
     white-space: nowrap;
 }
 
@@ -410,7 +504,17 @@ tbody tr:hover {
     margin: 1.5rem 0;
 }
 
-/* Correcao de acessibilidade: respeita preferencia de movimento reduzido e reforca contraste */
+@media (max-width: 720px) {
+    .indicadores-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .notificacao-status {
+        flex-direction: column;
+    }
+}
+
+/* Correcao de acessibilidade: respeita preferencia de movimento reduzido */
 @media (prefers-reduced-motion: reduce) {
     *,
     *::before,
@@ -422,6 +526,149 @@ tbody tr:hover {
     }
 }
 
-.badge {
-    border-width: 1.5px;
+/* Modo de Alto Contraste (ativado via #btnAltoContraste) */
+body.alto-contraste {
+    --bg: #000000;
+    --surface: #0b0f17;
+    --surface-alt: #131b2e;
+    --text: #ffffff;
+    --muted: #e2e8f0;
+    --primary: #fde047;
+    --primary-dark: #facc15;
+    --primary-soft: #1e293b;
+    --border: #ffffff;
+    --border-strong: #fde047;
+    --focus: #38bdf8;
+    --ok-bg: #052e16;
+    --ok-fg: #86efac;
+    --warn-bg: #451a03;
+    --warn-fg: #fde047;
+    --err-bg: #450a0a;
+    --err-fg: #fca5a5;
+    --info-bg: #082f49;
+    --info-fg: #7dd3fc;
+    background: var(--bg);
+    color: var(--text);
+}
+
+body.alto-contraste .topo {
+    background: #000000;
+    color: #ffffff;
+    border-bottom: 2px solid #fde047;
+}
+
+body.alto-contraste .topo-sub,
+body.alto-contraste .card-header p,
+body.alto-contraste .info-lista,
+body.alto-contraste .indicador-rotulo,
+body.alto-contraste .sem-resultados,
+body.alto-contraste th,
+body.alto-contraste small {
+    color: #f8fafc;
+}
+
+body.alto-contraste .card,
+body.alto-contraste .tabela-wrap,
+body.alto-contraste table,
+body.alto-contraste .filtros-bar,
+body.alto-contraste .indicador-item,
+body.alto-contraste .meta-linha,
+body.alto-contraste .timeline li {
+    background: var(--surface);
+    color: var(--text);
+    border-color: #ffffff;
+}
+
+body.alto-contraste .notificacao-status {
+    background: var(--surface-alt);
+    color: #fde047;
+    border-color: #fde047;
+    border-left: 6px solid #fde047;
+}
+
+body.alto-contraste th,
+body.alto-contraste .filtros-bar,
+body.alto-contraste .indicador-item,
+body.alto-contraste .meta-linha,
+body.alto-contraste .timeline li {
+    background: var(--surface-alt);
+}
+
+body.alto-contraste td {
+    border-bottom-color: #64748b;
+}
+
+body.alto-contraste tbody tr:hover {
+    background: #1e293b;
+}
+
+body.alto-contraste .chamado-atualizado {
+    background: #1e293b;
+    box-shadow: inset 4px 0 0 #fde047;
+}
+
+body.alto-contraste input,
+body.alto-contraste select,
+body.alto-contraste textarea {
+    background: #000000;
+    color: #ffffff;
+    border: 2px solid #ffffff;
+}
+
+body.alto-contraste input:focus,
+body.alto-contraste select:focus,
+body.alto-contraste textarea:focus {
+    border-color: #fde047;
+    box-shadow: 0 0 0 3px rgba(253, 224, 71, 0.35);
+}
+
+body.alto-contraste .btn-primario {
+    background: #fde047;
+    color: #000000;
+    border-color: #fde047;
+}
+
+body.alto-contraste .btn-primario:hover {
+    background: #facc15;
+    color: #000000;
+}
+
+body.alto-contraste .btn-secundario,
+body.alto-contraste .btn-topo {
+    background: #000000;
+    color: #ffffff;
+    border: 2px solid #ffffff;
+}
+
+body.alto-contraste .btn-secundario:hover,
+body.alto-contraste .btn-topo:hover {
+    background: #1e293b;
+    border-color: #fde047;
+}
+
+body.alto-contraste #btnAltoContraste[aria-pressed="true"] {
+    background: #fde047;
+    color: #000000;
+    border-color: #fde047;
+}
+
+.ajuda-campo {
+    display: block;
+    margin-top: 0.35rem;
+    font-size: 0.825rem;
+    color: var(--muted);
+}
+
+.ajuda-campo.erro-campo {
+    color: var(--err-fg);
+    font-weight: 700;
+}
+
+.alerta-texto,
+.timeline-obs {
+    margin: 0.35rem 0 0;
+}
+
+body.alto-contraste .ajuda-campo.erro-campo {
+    color: #fca5a5;
 }
