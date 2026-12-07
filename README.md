@@ -21,7 +21,7 @@ Substituir o fluxo informal de abertura de ocorrências via WhatsApp e transcri�
   - Outros (com campo de modalidade)
 - **Urgência e status:**
   - Urgência: Crítica, Alta, Média e Baixa (fila ordenada por urgência e número do chamado).
-  - Status: Aberto, Em Andamento, Aguardando CITEL e Concluído (rótulo e símbolo, sem depender apenas de cor).
+  - Status: Aberto, Em Andamento, Aguardando CITEL e Concluído (com cores personalizadas).
 - **Controle de acesso por perfil:**
   - **Colaborador de Loja:** abertura padronizada de chamados (com anexo de evidências), consulta de detalhes e acompanhamento restrito à própria unidade.
   - **Analista de TI:** abertura de chamados, filtros por loja/categoria/status, visualização de evidências, atualização de status (incluindo *Aguardando CITEL*) com observação técnica obrigatória e registro no histórico cronológico.
