@@ -49,6 +49,8 @@ class SecurityConfigTest {
                 mock(HeadersConfigurer.ContentTypeOptionsConfig.class);
         HeadersConfigurer<HttpSecurity>.FrameOptionsConfig frameOptionsConfig =
                 mock(HeadersConfigurer.FrameOptionsConfig.class);
+        HeadersConfigurer<HttpSecurity>.ReferrerPolicyConfig referrerPolicyConfig =
+                mock(HeadersConfigurer.ReferrerPolicyConfig.class);
         HeadersConfigurer<HttpSecurity>.ContentSecurityPolicyConfig cspConfig =
                 mock(HeadersConfigurer.ContentSecurityPolicyConfig.class);
         DefaultSecurityFilterChain expectedChain = mock(DefaultSecurityFilterChain.class);
@@ -60,6 +62,7 @@ class SecurityConfigTest {
             return http;
         });
 
+        when(authRegistry.requestMatchers(any(String[].class))).thenReturn(authorizedUrl);
         when(authRegistry.anyRequest()).thenReturn(authorizedUrl);
         when(authorizedUrl.permitAll()).thenReturn(authRegistry);
 
@@ -69,6 +72,7 @@ class SecurityConfigTest {
             return http;
         });
 
+        when(sessionConfig.sessionCreationPolicy(any())).thenReturn(sessionConfig);
         when(sessionConfig.sessionFixation(any())).thenAnswer(invocation -> {
             Customizer<SessionManagementConfigurer<HttpSecurity>.SessionFixationConfigurer> customizer =
                     invocation.getArgument(0);
@@ -94,6 +98,16 @@ class SecurityConfigTest {
             customizer.customize(frameOptionsConfig);
             return headersConfig;
         });
+
+        when(headersConfig.referrerPolicy(
+                ArgumentMatchers.<Customizer<HeadersConfigurer<HttpSecurity>.ReferrerPolicyConfig>>any()
+        )).thenAnswer(invocation -> {
+            Customizer<HeadersConfigurer<HttpSecurity>.ReferrerPolicyConfig> customizer = invocation.getArgument(0);
+            customizer.customize(referrerPolicyConfig);
+            return headersConfig;
+        });
+        
+        when(headersConfig.addHeaderWriter(any())).thenReturn(headersConfig);
 
         when(headersConfig.contentSecurityPolicy(
                 ArgumentMatchers.<Customizer<HeadersConfigurer<HttpSecurity>.ContentSecurityPolicyConfig>>any()
