@@ -18,14 +18,14 @@ Substituir o fluxo informal de abertura de ocorrências via WhatsApp e transcri�
   - Máquina Tintométrica
   - Relatórios (AutCom)
   - Infraestrutura
-  - Outros (com campo de modalidade)
+  - Outros (com campo de modalidade e validação no servidor)
 - **Urgência e status:**
   - Urgência: Crítica, Alta, Média e Baixa (fila ordenada por urgência e número do chamado).
   - Status: Aberto, Em Andamento, Aguardando CITEL e Concluído (com cores personalizadas).
 - **Controle de acesso por perfil:**
   - **Colaborador de Loja:** abertura padronizada de chamados (com anexo de evidências), consulta de detalhes e acompanhamento restrito à própria unidade.
   - **Analista de TI:** abertura de chamados, filtros por loja/categoria/status, visualização de evidências, atualização de status (incluindo *Aguardando CITEL*) com observação técnica obrigatória e registro no histórico cronológico.
-- **Evidências em disco:** suporte a múltiplos arquivos (`PNG`, `JPG`, `JPEG`, `WEBP` e `PDF` até `5 MB` cada), salvos com `UUID` em diretório configurável, com validação de extensão e tamanho, proteção contra *path traversal*, bloqueio de referências textuais com `javascript:` e entrega `inline`.
+- **Evidências em disco:** suporte a múltiplos arquivos (`PNG`, `JPG`, `JPEG`, `WEBP` e `PDF` até `5 MB` cada), salvos com `UUID` em diretório configurável, com validação de extensão e tamanho, limpeza de arquivos em caso de falha no lote, proteção contra *path traversal*, bloqueio de referências textuais com `javascript:` e entrega `inline`.
 - **Recursos de interface (client-side):** modo de alto contraste com persistência no navegador, validação prévia de anexos, busca rápida na fila, indicadores por loja/categoria e aviso de mudança de status por navegador (`localStorage`).
 
 ## Stack
@@ -108,7 +108,7 @@ flores-tintas-portal-chamados/
 ## Acessibilidade, ODS, Testes, CI e Operação
 
 - **Alinhamento ao ODS 8 (Meta 8.2):** interface planejada para reduzir retrabalho operacional no balcão e frente de caixa, com alto contraste, suporte a movimento reduzido (`prefers-reduced-motion`), foco visível (`:focus-visible`), áreas de toque mínimas e indicação de status/urgência além da cor.
-- **Testes Automatizados e Cobertura:** suíte com **64 testes** (JUnit 5 e Mockito) executada via `mvn clean test jacoco:report`, com relatório do **JaCoCo `0.8.12`** em `target/site/jacoco/` (**99,62% de cobertura de instruções** e **99,78% de linhas**).
+- **Testes Automatizados e Cobertura:** suíte com **65 testes** (JUnit 5 e Mockito) executada via `mvn clean test jacoco:report`, com relatório do **JaCoCo `0.8.12`** em `target/site/jacoco/` (**99,06% de cobertura de instruções** e **98,75% de linhas**).
 - **Integração Contínua (GitHub Actions):** workflow **CI - Testes e Cobertura** (`.github/workflows/ci.yml`) configurado para compilar o projeto e rodar os testes automaticamente em `push` e `pull_request`.
 - **Deploy e Monitoramento em Produção:** aplicação publicada na nuvem via **Render** (runtime Docker) e acompanhada quanto à disponibilidade (`UP`) por meio do **UptimeRobot**.
 
