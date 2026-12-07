@@ -67,8 +67,48 @@
         </div>
 
         <div class="campo" th:if="${chamado.referenciaEvidencia != null and !chamado.referenciaEvidencia.isBlank()}">
-            <label>Evidência</label>
-            <div th:text="${chamado.referenciaEvidencia}"></div>
+            <span class="rotulo-campo">Evidências anexadas</span>
+            <ul class="lista-evidencias" aria-label="Arquivos de evidência do chamado">
+                <li th:each="item, stat : ${#strings.arraySplit(chamado.referenciaEvidencia, '|')}"
+                    th:with="limpo=${#strings.trim(item)},
+                             temNomeOriginal=${#strings.contains(limpo, ' (') and #strings.endsWith(limpo, ')')},
+                             nomeExibicao=${temNomeOriginal ? #strings.substring(limpo, #strings.indexOf(limpo, ' (') + 2, #strings.length(limpo) - 1) : limpo},
+                             nomeLower=${#strings.toLowerCase(nomeExibicao)},
+                             ehImagem=${#strings.endsWith(nomeLower, '.png') or #strings.endsWith(nomeLower, '.jpg') or #strings.endsWith(nomeLower, '.jpeg') or #strings.endsWith(nomeLower, '.webp')},
+                             urlEvidencia=@{/chamados/{id}/evidencias/{idx}(id=${chamado.idChamado}, idx=${stat.index})}">
+
+                    <div th:if="${ehImagem}" class="evidencia-card">
+                        <a th:href="${urlEvidencia}"
+                           target="_blank"
+                           rel="noopener noreferrer"
+                           class="evidencia-thumb-link"
+                           th:attr="aria-label='Abrir imagem em nova aba: ' + ${nomeExibicao}">
+                            <img th:src="${urlEvidencia}"
+                                 th:alt="'Evidência do chamado #' + ${chamado.idChamado} + ': ' + ${nomeExibicao}"
+                                 class="evidencia-preview">
+                        </a>
+                        <div class="evidencia-meta">
+                            <strong th:text="${nomeExibicao}"></strong>
+                            <a th:href="${urlEvidencia}"
+                               target="_blank"
+                               rel="noopener noreferrer"
+                               class="btn btn-secundario"
+                               th:text="'Abrir ' + ${nomeExibicao} + ' em nova aba'"></a>
+                        </div>
+                    </div>
+
+                    <div th:unless="${ehImagem}" class="evidencia-card">
+                        <div class="evidencia-meta">
+                            <strong th:text="${nomeExibicao}"></strong>
+                            <a th:href="${urlEvidencia}"
+                               target="_blank"
+                               rel="noopener noreferrer"
+                               class="btn btn-secundario"
+                               th:text="'Visualizar ou baixar ' + ${nomeExibicao}"></a>
+                        </div>
+                    </div>
+                </li>
+            </ul>
         </div>
 
         <th:block th:if="${perfil.name() == 'TI'}">

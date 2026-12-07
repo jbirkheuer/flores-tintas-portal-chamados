@@ -139,5 +139,8 @@ class ChamadoRepositoryTest {
                 "011", CategoriaChamado.CAIXA, StatusChamado.CONCLUIDO
         );
         assertTrue(semMatch.isEmpty());
+
+        List<Chamado> lojaSemChamado = repository.listarFiltrado("001", null, null);
+        assertTrue(lojaSemChamado.isEmpty());
     }
 }

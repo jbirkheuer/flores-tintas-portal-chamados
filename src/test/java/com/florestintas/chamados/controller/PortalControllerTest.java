@@ -7,15 +7,24 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
+import java.util.NoSuchElementException;
 import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.io.TempDir;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.core.io.Resource;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.ui.ExtendedModelMap;
@@ -299,6 +308,67 @@ class PortalControllerTest {
         assertEquals("resultado", view);
         assertEquals("INFO", model.getAttribute("tipoAlerta"));
         assertEquals(chamado, model.getAttribute("chamado"));
+    }
+
+    @Test
+    void deveRetornarNaoAutorizadoAoVisualizarEvidenciaSemSessao() {
+        ResponseEntity<Resource> resposta = controller.visualizarEvidencia(7L, 0, session);
+
+        assertEquals(HttpStatus.UNAUTHORIZED, resposta.getStatusCode());
+    }
+
+    @Test
+    void deveRetornarEvidenciaComSucessoQuandoAutorizado(@TempDir Path tempDir) throws Exception {
+        session.setAttribute("perfil", PerfilUsuario.LOJA);
+        session.setAttribute("usuario", "loja011");
+        session.setAttribute("unidadeSessao", "011");
+
+        Path arquivo = tempDir.resolve("evidencia.png");
+        Files.write(arquivo, "conteudo-png".getBytes());
+
+        when(chamadoService.obterEvidencia(7L, 0, PerfilUsuario.LOJA, "011"))
+                .thenReturn(new ChamadoService.EvidenciaArquivo(arquivo, "foto-pdv.png", "image/png"));
+
+        ResponseEntity<Resource> resposta = controller.visualizarEvidencia(7L, 0, session);
+
+        assertEquals(HttpStatus.OK, resposta.getStatusCode());
+        assertEquals(MediaType.IMAGE_PNG, resposta.getHeaders().getContentType());
+        assertEquals("inline; filename=\"foto-pdv.png\"",
+                resposta.getHeaders().getFirst(HttpHeaders.CONTENT_DISPOSITION));
+        assertNotNull(resposta.getBody());
+        assertTrue(resposta.getBody().exists());
+    }
+
+    @Test
+    void deveRetornarProibidoQuandoLojaTentarAcessarEvidenciaDeOutraUnidade() {
+        session.setAttribute("perfil", PerfilUsuario.LOJA);
+        session.setAttribute("usuario", "loja011");
+        session.setAttribute("unidadeSessao", "011");
+
+        when(chamadoService.obterEvidencia(7L, 0, PerfilUsuario.LOJA, "011"))
+                .thenThrow(new SecurityException("Acesso negado"));
+
+        ResponseEntity<Resource> resposta = controller.visualizarEvidencia(7L, 0, session);
+
+        assertEquals(HttpStatus.FORBIDDEN, resposta.getStatusCode());
+    }
+
+    @Test
+    void deveRetornarNaoEncontradoQuandoEvidenciaNaoExistir(@TempDir Path tempDir) {
+        session.setAttribute("perfil", PerfilUsuario.LOJA);
+        session.setAttribute("usuario", "loja011");
+        session.setAttribute("unidadeSessao", "011");
+
+        when(chamadoService.obterEvidencia(7L, 0, PerfilUsuario.LOJA, "011"))
+                .thenThrow(new NoSuchElementException("Não encontrado"));
+
+        assertEquals(HttpStatus.NOT_FOUND, controller.visualizarEvidencia(7L, 0, session).getStatusCode());
+
+        Path inexistente = tempDir.resolve("nao-existe.png");
+        when(chamadoService.obterEvidencia(7L, 1, PerfilUsuario.LOJA, "011"))
+                .thenReturn(new ChamadoService.EvidenciaArquivo(inexistente, "nao-existe.png", "image/png"));
+
+        assertEquals(HttpStatus.NOT_FOUND, controller.visualizarEvidencia(7L, 1, session).getStatusCode());
     }
 
     @Test

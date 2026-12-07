@@ -25,6 +25,8 @@ public class ChamadoService {
     private final String diretorioEvidencias;
     private final Map<String, Usuario> usuarios = new LinkedHashMap<>();
 
+    public record EvidenciaArquivo(Path caminho, String nomeOriginal, String contentType) {}
+
     public ChamadoService(ChamadoRepository repository,
                           PasswordEncoder passwordEncoder,
                           @Value("${app.evidencias.diretorio:uploads/evidencias}") String diretorioEvidencias) {
@@ -121,6 +123,44 @@ public class ChamadoService {
             throw new SecurityException("Acesso negado: seu perfil está vinculado à unidade " + unidadeSessao + ".");
         }
         return c;
+    }
+
+    public EvidenciaArquivo obterEvidencia(Long idChamado, int indice, PerfilUsuario perfil, String unidadeSessao) {
+        Chamado chamado = consultarDetalhe(idChamado, perfil, unidadeSessao);
+        String raw = chamado.getReferenciaEvidencia();
+        if (raw == null || raw.isBlank()) {
+            throw new NoSuchElementException("Nenhuma evidência anexada ao chamado #" + idChamado + ".");
+        }
+
+        String[] partes = raw.split("\\s*\\|\\s*");
+        if (indice < 0 || indice >= partes.length) {
+            throw new NoSuchElementException("Evidência #" + indice + " não encontrada para o chamado #" + idChamado + ".");
+        }
+
+        String item = partes[indice].trim();
+        int idxParentese = item.indexOf(" (");
+        String nomeArmazenado = (idxParentese > 0) ? item.substring(0, idxParentese).trim() : item;
+        String nomeOriginal = (idxParentese > 0 && item.endsWith(")"))
+                ? item.substring(idxParentese + 2, item.length() - 1).trim()
+                : nomeArmazenado;
+
+        Path baseDir = Path.of(diretorioEvidencias).toAbsolutePath().normalize();
+        Path arquivo = baseDir.resolve(nomeArmazenado).normalize();
+
+        if (!arquivo.startsWith(baseDir) || !Files.isRegularFile(arquivo)) {
+            throw new NoSuchElementException("Arquivo de evidência não encontrado no disco.");
+        }
+
+        String extensao = extrairExtensao(nomeArmazenado);
+        String contentType = switch (extensao) {
+            case "png" -> "image/png";
+            case "jpg", "jpeg" -> "image/jpeg";
+            case "webp" -> "image/webp";
+            case "pdf" -> "application/pdf";
+            default -> "application/octet-stream";
+        };
+
+        return new EvidenciaArquivo(arquivo, nomeOriginal, contentType);
     }
 
     public Chamado atualizarStatus(Long idChamado, StatusChamado novoStatus, String observacao,

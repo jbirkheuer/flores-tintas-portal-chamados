@@ -157,7 +157,8 @@ body {
     margin-bottom: 1.05rem;
 }
 
-label {
+label,
+.rotulo-campo {
     display: block;
     font-size: 0.925rem;
     font-weight: 700;
@@ -251,6 +252,49 @@ textarea {
     grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
     gap: 1.5rem;
     align-items: start;
+}
+
+/* Evidências anexadas acessíveis */
+.lista-evidencias {
+    list-style: none;
+    padding: 0;
+    margin: 0.5rem 0 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 0.9rem;
+}
+
+.evidencia-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+    padding: 0.85rem;
+    border: 1.5px solid var(--border);
+    border-radius: 8px;
+    background: var(--surface-alt);
+}
+
+.evidencia-thumb-link {
+    display: block;
+    border-radius: 6px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    background: var(--surface);
+}
+
+.evidencia-preview {
+    display: block;
+    width: 100%;
+    max-height: 180px;
+    object-fit: cover;
+}
+
+.evidencia-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    align-items: flex-start;
+    word-break: break-word;
 }
 
 /* Notificações de mudança de status */
@@ -573,7 +617,9 @@ body.alto-contraste table,
 body.alto-contraste .filtros-bar,
 body.alto-contraste .indicador-item,
 body.alto-contraste .meta-linha,
-body.alto-contraste .timeline li {
+body.alto-contraste .timeline li,
+body.alto-contraste .evidencia-card,
+body.alto-contraste .evidencia-thumb-link {
     background: var(--surface);
     color: var(--text);
     border-color: #ffffff;
@@ -590,7 +636,8 @@ body.alto-contraste th,
 body.alto-contraste .filtros-bar,
 body.alto-contraste .indicador-item,
 body.alto-contraste .meta-linha,
-body.alto-contraste .timeline li {
+body.alto-contraste .timeline li,
+body.alto-contraste .evidencia-card {
     background: var(--surface-alt);
 }
 

@@ -5,12 +5,20 @@ import com.florestintas.chamados.repository.ChamadoRepository;
 import com.florestintas.chamados.service.ChamadoService;
 import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
+import org.springframework.core.io.Resource;
+import org.springframework.core.io.UrlResource;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
+
+import java.net.MalformedURLException;
+import java.util.NoSuchElementException;
 
 @Controller
 public class PortalController {
@@ -150,6 +158,38 @@ public class PortalController {
         model.addAttribute("perfil", perfil);
         model.addAttribute("usuario", usuario);
         return "resultado";
+    }
+
+    @GetMapping("/chamados/{id}/evidencias/{indice}")
+    public ResponseEntity<Resource> visualizarEvidencia(@PathVariable Long id,
+                                                        @PathVariable int indice,
+                                                        HttpSession session) {
+        PerfilUsuario perfil = (PerfilUsuario) session.getAttribute("perfil");
+        if (perfil == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+
+        String unidadeSessao = (String) session.getAttribute("unidadeSessao");
+
+        try {
+            ChamadoService.EvidenciaArquivo evidencia = chamadoService.obterEvidencia(
+                    id, indice, perfil, unidadeSessao);
+            Resource recurso = new UrlResource(evidencia.caminho().toUri());
+            if (!recurso.exists() || !recurso.isReadable()) {
+                return ResponseEntity.notFound().build();
+            }
+
+            String nomeSeguro = evidencia.nomeOriginal().replace("\"", "");
+            return ResponseEntity.ok()
+                    .contentType(MediaType.parseMediaType(evidencia.contentType()))
+                    .header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"" + nomeSeguro + "\"")
+                    .header("X-Content-Type-Options", "nosniff")
+                    .body(recurso);
+        } catch (SecurityException ex) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+        } catch (NoSuchElementException | MalformedURLException ex) {
+            return ResponseEntity.notFound().build();
+        }
     }
 
     @PostMapping("/chamados/{id}/status")

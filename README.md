@@ -16,20 +16,21 @@ Substituir o fluxo informal de abertura de ocorrências via WhatsApp e transcri�
   - ERP AutCom / CITEL
   - Outros / Infraestrutura
 - **Controle de acesso por perfil:**
-  - **Colaborador de Loja:** abertura padronizada de chamados e acompanhamento da própria unidade.
-  - **Analista de TI:** abertura de chamados, filtros por unidade/categoria/status, atualização de andamento (incluindo *Aguardando CITEL*) e registro no histórico cronológico.
+  - **Colaborador de Loja:** abertura padronizada de chamados (com anexo de evidências), consulta de detalhes e acompanhamento restrito à própria unidade.
+  - **Analista de TI:** abertura de chamados, filtros por loja/categoria/status, visualização de evidências, atualização de status (incluindo *Aguardando CITEL*) com observação técnica obrigatória e registro no histórico cronológico.
+- **Evidências em disco:** suporte a múltiplos arquivos (`PNG`, `JPG`, `JPEG`, `WEBP` e `PDF` até `5 MB`), salvos com `UUID` em diretório configurável, com validação contra *path traversal*, sanitização de referências e entrega `inline`.
 
 ## Pilha Tecnológica
 
 - **Linguagem e Framework:** Java 21 LTS + Spring Boot 3.x
-- **Segurança:** Spring Security com `BCryptPasswordEncoder` e validação de entradas (Jakarta Bean Validation)
+- **Segurança:** Spring Security com `BCryptPasswordEncoder`, controle de acesso por perfil/unidade e validação de entradas
 - **Camada Web:** Spring MVC + Thymeleaf + CSS responsivo e acessível
-- **Persistência:** PostgreSQL (com suporte à execução local em memória para demonstração)
+- **Persistência e Arquivos:** Repositório em memória com carga inicial de demonstração e armazenamento de evidências em disco (evolução planejada para PostgreSQL/JPA)
 - **Qualidade, Cobertura e CI:** JUnit 5, Mockito, JaCoCo (`0.8.12`) e GitHub Actions
 
 ## Estrutura do Projeto
 
-    flores-tintas-chamados/
+    flores-tintas-portal-chamados/
     ├── .github/
     │   └── workflows/
     │       └── ci.yml           # Pipeline de Integração Contínua (CI - Testes e Cobertura)
@@ -41,8 +42,8 @@ Substituir o fluxo informal de abertura de ocorrências via WhatsApp e transcri�
         │   │   ├── config/        # Configurações de segurança (BCrypt e cabeçalhos)
         │   │   ├── controller/    # Controladores MVC e tratamento global de exceções
         │   │   ├── model/         # Entidades e enums do domínio (Chamado, Unidade, Usuario, Histórico)
-        │   │   ├── repository/    # Repositório e dados iniciais de demonstração
-        │   │   └── service/       # Regras de negócio, autorização por perfil e autenticação
+        │   │   ├── repository/    # Repositório em memória e dados iniciais de demonstração
+        │   │   └── service/       # Regras de negócio, autenticação, autorização e evidências
         │   └── resources/
         │       ├── static/css/    # Folha de estilos com foco visível e contraste acessível
         │       └── templates/     # Telas Thymeleaf (login, abertura/fila e resultado/histórico)
@@ -72,12 +73,16 @@ Substituir o fluxo informal de abertura de ocorrências via WhatsApp e transcri�
 
 ## Acessibilidade, ODS, Testes e CI
 
-- **Alinhamento ao ODS 8 (Meta 8.2):** Interface planejada para reduzir retrabalho operacional no balcão e frente de caixa, com contraste reforçado, suporte a movimento reduzido (`prefers-reduced-motion`) e navegação por teclado (`focus-visible`).
-- **Testes Automatizados e Cobertura:** Suíte com 51 testes executada via `mvn clean test` com geração de relatório pelo **JaCoCo `0.8.12`** em `target/site/jacoco/` (100,00% de cobertura de linhas e 99,94% de instruções nas 14 classes).
+- **Alinhamento ao ODS 8 (Meta 8.2):** Interface planejada para reduzir retrabalho operacional no balcão e frente de caixa, com contraste reforçado, suporte a movimento reduzido (`prefers-reduced-motion`), foco visível (`:focus-visible`) e indicação de status/urgência além da cor.
+- **Testes Automatizados e Cobertura:** Suíte com **63 testes** executada via `mvn clean test jacoco:report` com geração de relatório pelo **JaCoCo `0.8.12`** em `target/site/jacoco/` (**99,62% de cobertura de instruções** e **99,78% de linhas**).
 - **Integração Contínua (GitHub Actions):** Workflow **CI - Testes e Cobertura** (`.github/workflows/ci.yml`) configurado para compilar o projeto e rodar os testes automaticamente em `push` e `pull_request`.
 
 ### Contas Fictícias de Demonstração
 - **Perfil Colaborador (Loja 011):** usuário `loja011` | senha `Loja011@Demo`
+- **Perfil Colaborador (Loja 105):** usuário `loja105` | senha `Loja105@Demo`
 - **Perfil Analista de TI:** usuário `analista.ti` | senha `SuporteTi@Demo`
 
-- **Revisão Técnica:** Arquitetura em camadas validada com foco em segurança de erros (`include-stacktrace=never`), variáveis de ambiente PostgreSQL, cobertura automatizada de testes e acessibilidade operacional.
+## Escopo do MVP e Evoluções Futuras
+
+- Para viabilizar uma entrega estável e testada no escopo do MVP, o projeto utiliza repositório em memória, evidências em disco e contas de demonstração pré-configuradas (sem cadastro de usuários nesta etapa).
+- Recursos como persistência em banco relacional (`PostgreSQL`/`Spring Data JPA`), busca textual e resumo de indicadores (`RF05`) e integrações externas ficam previstos para próximas evoluções.

@@ -1,5 +1,6 @@
 package com.florestintas.chamados;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -10,7 +11,7 @@ import java.lang.reflect.Modifier;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 
-class ChamadosApplicationTests {
+class ChamadosApplicationTest {
 
     @Test
     void devePossuirAnotacaoSpringBootApplication() {
@@ -30,5 +31,14 @@ class ChamadosApplicationTests {
     @Test
     void devePertencerAoPacoteBaseCorreto() {
         assertEquals("com.florestintas.chamados", ChamadosApplication.class.getPackageName());
+    }
+
+    @Test
+    void deveExecutarMetodoMainSemErros() {
+        assertDoesNotThrow(() -> ChamadosApplication.main(new String[]{
+                "--spring.main.web-application-type=servlet",
+                "--spring.main.banner-mode=off",
+                "--server.port=0"
+        }));
     }
 }
