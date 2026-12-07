@@ -117,6 +117,46 @@ class ChamadoServiceTest {
     }
 
     @Test
+    void deveExigirModalidadeQuandoCategoriaForOutros() {
+        Chamado semModalidade = new Chamado();
+        semModalidade.setCodigoLoja("011");
+        semModalidade.setCategoria(CategoriaChamado.OUTROS);
+        semModalidade.setUrgencia(UrgenciaChamado.BAIXA);
+        semModalidade.setTitulo("Solicitação especial");
+        semModalidade.setDescricao("Detalhes da solicitação");
+        semModalidade.setModalidadeOutros("   ");
+
+        assertThrows(IllegalArgumentException.class,
+                () -> service.abrirChamado(semModalidade, "loja011", PerfilUsuario.LOJA, "011"));
+
+        Chamado comModalidade = new Chamado();
+        comModalidade.setCodigoLoja("011");
+        comModalidade.setCategoria(CategoriaChamado.OUTROS);
+        comModalidade.setUrgencia(UrgenciaChamado.BAIXA);
+        comModalidade.setTitulo("Solicitação especial");
+        comModalidade.setDescricao("Detalhes da solicitação");
+        comModalidade.setModalidadeOutros("  Acesso remoto temporário  ");
+
+        Chamado criado = new Chamado();
+        criado.setCodigoLoja("011");
+        when(repository.criarChamado(
+                eq("011"),
+                eq(CategoriaChamado.OUTROS),
+                eq(UrgenciaChamado.BAIXA),
+                eq(StatusChamado.ABERTO),
+                eq("Solicitação especial"),
+                eq("Detalhes da solicitação"),
+                eq(""),
+                eq("loja011"),
+                eq("Chamado aberto pela unidade 011.")
+        )).thenReturn(criado);
+        when(repository.salvar(criado)).thenAnswer(inv -> inv.getArgument(0));
+
+        Chamado resultado = service.abrirChamado(comModalidade, "loja011", PerfilUsuario.LOJA, "011");
+        assertEquals("Acesso remoto temporário", resultado.getModalidadeOutros());
+    }
+
+    @Test
     void deveSalvarArquivoEvidenciaValidoESobrescreverReferenciaComNomeArmazenado() throws Exception {
         Chamado entrada = new Chamado();
         entrada.setCodigoLoja("011");

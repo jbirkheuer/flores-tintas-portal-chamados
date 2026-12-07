@@ -13,6 +13,7 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.time.LocalDateTime;
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 
 @Service
 public class ChamadoService {
@@ -23,7 +24,7 @@ public class ChamadoService {
     private final ChamadoRepository repository;
     private final PasswordEncoder passwordEncoder;
     private final String diretorioEvidencias;
-    private final Map<String, Usuario> usuarios = new LinkedHashMap<>();
+    private final Map<String, Usuario> usuarios = new ConcurrentHashMap<>();
 
     public record EvidenciaArquivo(Path caminho, String nomeOriginal, String contentType) {}
 
@@ -89,6 +90,11 @@ public class ChamadoService {
             throw new IllegalArgumentException("Unidade inválida. Selecione uma das lojas 001, 011, 013, 015, 105 ou 107.");
         }
 
+        if (novo.getCategoria() == CategoriaChamado.OUTROS
+                && (novo.getModalidadeOutros() == null || novo.getModalidadeOutros().isBlank())) {
+            throw new IllegalArgumentException("Informe a modalidade quando a categoria for Outros.");
+        }
+
         String evidenciaTexto = sanitizarReferenciaEvidencia(novo.getReferenciaEvidencia());
         String evidenciaFinal = processarEvidencias(arquivosEvidencia, evidenciaTexto);
 
@@ -103,6 +109,9 @@ public class ChamadoService {
                 autorLogin,
                 "Chamado aberto pela unidade " + lojaFinal + "."
         );
+        if (novo.getModalidadeOutros() != null && !novo.getModalidadeOutros().isBlank()) {
+            criado.setModalidadeOutros(novo.getModalidadeOutros().trim());
+        }
         return repository.salvar(criado);
     }
 
@@ -192,11 +201,25 @@ public class ChamadoService {
         }
 
         List<String> salvos = new ArrayList<>();
-        for (MultipartFile arquivo : arquivosEvidencia) {
-            if (arquivo == null || arquivo.isEmpty()) {
-                continue;
+        List<Path> caminhosGravados = new ArrayList<>();
+        try {
+            for (MultipartFile arquivo : arquivosEvidencia) {
+                if (arquivo == null || arquivo.isEmpty()) {
+                    continue;
+                }
+                EvidenciaArquivo gravado = salvarArquivoUnico(arquivo);
+                caminhosGravados.add(gravado.caminho());
+                salvos.add(gravado.caminho().getFileName().toString() + " (" + gravado.nomeOriginal() + ")");
             }
-            salvos.add(salvarArquivoUnico(arquivo));
+        } catch (RuntimeException ex) {
+            for (Path caminho : caminhosGravados) {
+                try {
+                    Files.deleteIfExists(caminho);
+                } catch (IOException ignored) {
+                    // Ignora falha de limpeza residual
+                }
+            }
+            throw ex;
         }
 
         if (salvos.isEmpty()) {
@@ -205,7 +228,7 @@ public class ChamadoService {
         return String.join(" | ", salvos);
     }
 
-    private String salvarArquivoUnico(MultipartFile arquivoEvidencia) {
+    private EvidenciaArquivo salvarArquivoUnico(MultipartFile arquivoEvidencia) {
         String nomeOriginal = Path.of(Objects.toString(arquivoEvidencia.getOriginalFilename(), ""))
                 .getFileName()
                 .toString();
@@ -231,7 +254,14 @@ public class ChamadoService {
             }
 
             Files.copy(arquivoEvidencia.getInputStream(), destino, StandardCopyOption.REPLACE_EXISTING);
-            return nomeArmazenado + " (" + nomeOriginal + ")";
+            String contentType = switch (extensao) {
+                case "png" -> "image/png";
+                case "jpg", "jpeg" -> "image/jpeg";
+                case "webp" -> "image/webp";
+                case "pdf" -> "application/pdf";
+                default -> "application/octet-stream";
+            };
+            return new EvidenciaArquivo(destino, nomeOriginal, contentType);
         } catch (IOException ex) {
             throw new IllegalStateException("Falha ao salvar o arquivo de evidência.", ex);
         }
