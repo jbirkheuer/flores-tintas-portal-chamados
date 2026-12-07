@@ -2,6 +2,8 @@
 
 MVP do **Portal Interno de Chamados da Flores Tintas** para registro, triagem e acompanhamento de suporte técnico e sistêmico nas lojas **001, 011, 013, 015, 105 e 107**.
 
+- **Aplicação online (MVP):** [https://flores-tintas-portal-chamados.onrender.com/](https://flores-tintas-portal-chamados.onrender.com/)
+
 ## Objetivo do Projeto
 
 Substituir o fluxo informal de abertura de ocorrências via WhatsApp e transcrição manual no Trello por um canal web centralizado, padronizado e auditável, apoiando a eficiência operacional no balcão, caixa e suporte técnico (**ODS 8 — meta 8.2**).
@@ -20,13 +22,14 @@ Substituir o fluxo informal de abertura de ocorrências via WhatsApp e transcri�
   - **Analista de TI:** abertura de chamados, filtros por loja/categoria/status, visualização de evidências, atualização de status (incluindo *Aguardando CITEL*) com observação técnica obrigatória e registro no histórico cronológico.
 - **Evidências em disco:** suporte a múltiplos arquivos (`PNG`, `JPG`, `JPEG`, `WEBP` e `PDF` até `5 MB`), salvos com `UUID` em diretório configurável, com validação contra *path traversal*, sanitização de referências e entrega `inline`.
 
-## Pilha Tecnológica
+## Stack
 
 - **Linguagem e Framework:** Java 21 LTS + Spring Boot 3.x
 - **Segurança:** Spring Security com `BCryptPasswordEncoder`, controle de acesso por perfil/unidade e validação de entradas
 - **Camada Web:** Spring MVC + Thymeleaf + CSS responsivo e acessível
 - **Persistência e Arquivos:** Repositório em memória com carga inicial de demonstração e armazenamento de evidências em disco (evolução planejada para PostgreSQL/JPA)
 - **Qualidade, Cobertura e CI:** JUnit 5, Mockito, JaCoCo (`0.8.12`) e GitHub Actions
+- **Deploy e Monitoramento:** Hospedagem na nuvem via Render e monitoramento de disponibilidade contínuo via UptimeRobot
 
 ## Estrutura do Projeto
 
@@ -71,11 +74,16 @@ Substituir o fluxo informal de abertura de ocorrências via WhatsApp e transcri�
 
        http://localhost:8080/
 
-## Acessibilidade, ODS, Testes e CI
+4. Para executar a suíte de testes e gerar o relatório de cobertura do JaCoCo:
+
+       mvn clean test jacoco:report
+
+## Acessibilidade, ODS, Testes, CI e Operação
 
 - **Alinhamento ao ODS 8 (Meta 8.2):** Interface planejada para reduzir retrabalho operacional no balcão e frente de caixa, com contraste reforçado, suporte a movimento reduzido (`prefers-reduced-motion`), foco visível (`:focus-visible`) e indicação de status/urgência além da cor.
 - **Testes Automatizados e Cobertura:** Suíte com **63 testes** executada via `mvn clean test jacoco:report` com geração de relatório pelo **JaCoCo `0.8.12`** em `target/site/jacoco/` (**99,62% de cobertura de instruções** e **99,78% de linhas**).
 - **Integração Contínua (GitHub Actions):** Workflow **CI - Testes e Cobertura** (`.github/workflows/ci.yml`) configurado para compilar o projeto e rodar os testes automaticamente em `push` e `pull_request`.
+- **Deploy e Monitoramento em Produção:** Aplicação publicada na nuvem via **Render** em [https://flores-tintas-portal-chamados.onrender.com/](https://flores-tintas-portal-chamados.onrender.com/) e acompanhada quanto à disponibilidade (`UP`) por meio do **UptimeRobot**.
 
 ### Contas Fictícias de Demonstração
 - **Perfil Colaborador (Loja 011):** usuário `loja011` | senha `Loja011@Demo`
