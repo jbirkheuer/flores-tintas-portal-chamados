@@ -6,17 +6,17 @@ MVP do **Portal Interno de Chamados da Flores Tintas** para registro, triagem e 
 
 ## Objetivo do Projeto
 
-Substituir o fluxo informal de abertura de ocorrências via WhatsApp e transcrição manual no Trello por um canal web centralizado, padronizado e auditável, apoiando a eficiência operacional no balcão, caixa e suporte técnico (**ODS 8 — meta 8.2**).
+Substituir o fluxo informal de abertura de ocorrências via WhatsApp e transcrição manual no Trello por um canal web centralizado, padronizado e auditável, apoiando a eficiência operacional no balcão, caixa e suporte técnico (**ODS 8 - meta 8.2**).
 
 ## Escopo Funcional (MVP)
 
 - **Unidades atendidas:** Lojas `001`, `011`, `013`, `015`, `105` e `107`.
 - **Categorias de atendimento:**
-  - PDV / Frente de Caixa
+  - PDV/Frente de Caixa
   - Impressora Fiscal
   - Máquina Tintométrica
-  - ERP AutCom / CITEL
-  - Outros / Infraestrutura
+  - ERP AutCom/CITEL
+  - Outros/Infraestrutura
 - **Controle de acesso por perfil:**
   - **Colaborador de Loja:** abertura padronizada de chamados (com anexo de evidências), consulta de detalhes e acompanhamento restrito à própria unidade.
   - **Analista de TI:** abertura de chamados, filtros por loja/categoria/status, visualização de evidências, atualização de status (incluindo *Aguardando CITEL*) com observação técnica obrigatória e registro no histórico cronológico.
