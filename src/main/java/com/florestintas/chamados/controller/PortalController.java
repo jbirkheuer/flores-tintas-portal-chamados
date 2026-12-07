@@ -23,6 +23,8 @@ import java.util.NoSuchElementException;
 @Controller
 public class PortalController {
 
+    private record ContextoSessao(PerfilUsuario perfil, String usuario, String unidadeSessao) {}
+
     private final ChamadoService chamadoService;
 
     public PortalController(ChamadoService chamadoService) {
@@ -32,9 +34,10 @@ public class PortalController {
     @GetMapping("/")
     public String telaInicial(HttpSession session, Model model,
                               @RequestParam(required = false) String erroLogin) {
-        model.addAttribute("perfil", session.getAttribute("perfil"));
-        model.addAttribute("usuario", session.getAttribute("usuario"));
-        model.addAttribute("unidadeSessao", session.getAttribute("unidadeSessao"));
+        ContextoSessao ctx = lerSessao(session);
+        model.addAttribute("perfil", ctx.perfil());
+        model.addAttribute("usuario", ctx.usuario());
+        model.addAttribute("unidadeSessao", ctx.unidadeSessao());
         model.addAttribute("lojas", ChamadoRepository.CODIGOS_LOJAS);
         model.addAttribute("erroLogin", erroLogin);
         return "login";
@@ -67,28 +70,26 @@ public class PortalController {
                                @RequestParam(required = false) String loja,
                                @RequestParam(required = false) CategoriaChamado categoria,
                                @RequestParam(required = false) StatusChamado status) {
-        PerfilUsuario perfil = (PerfilUsuario) session.getAttribute("perfil");
-        if (perfil == null) {
+        ContextoSessao ctx = lerSessao(session);
+        if (ctx.perfil() == null) {
             return "redirect:/?erroLogin=Acesso+restrito.+Faca+login+para+continuar.";
         }
 
-        String usuario = (String) session.getAttribute("usuario");
-        String unidadeSessao = (String) session.getAttribute("unidadeSessao");
-
         Chamado novo = new Chamado();
-        if (perfil == PerfilUsuario.LOJA && unidadeSessao != null && !"TODAS".equals(unidadeSessao)) {
-            novo.setCodigoLoja(unidadeSessao);
+        if (ctx.perfil() == PerfilUsuario.LOJA && ctx.unidadeSessao() != null && !"TODAS".equals(ctx.unidadeSessao())) {
+            novo.setCodigoLoja(ctx.unidadeSessao());
         }
 
-        model.addAttribute("perfil", perfil);
-        model.addAttribute("usuario", usuario);
-        model.addAttribute("unidadeSessao", unidadeSessao);
+        model.addAttribute("perfil", ctx.perfil());
+        model.addAttribute("usuario", ctx.usuario());
+        model.addAttribute("unidadeSessao", ctx.unidadeSessao());
         model.addAttribute("novoChamado", novo);
         model.addAttribute("lojas", ChamadoRepository.CODIGOS_LOJAS);
         model.addAttribute("categorias", CategoriaChamado.values());
         model.addAttribute("urgencias", UrgenciaChamado.values());
         model.addAttribute("statuses", StatusChamado.values());
-        model.addAttribute("chamados", chamadoService.listarFila(perfil, unidadeSessao, loja, categoria, status));
+        model.addAttribute("chamados", chamadoService.listarFila(
+                ctx.perfil(), ctx.unidadeSessao(), loja, categoria, status));
         model.addAttribute("filtroLoja", loja);
         model.addAttribute("filtroCategoria", categoria);
         model.addAttribute("filtroStatus", status);
@@ -101,62 +102,58 @@ public class PortalController {
                                @RequestParam(value = "arquivoEvidencia", required = false) MultipartFile[] arquivosEvidencia,
                                HttpSession session,
                                Model model) {
-        PerfilUsuario perfil = (PerfilUsuario) session.getAttribute("perfil");
-        if (perfil == null) {
+        ContextoSessao ctx = lerSessao(session);
+        if (ctx.perfil() == null) {
             return "redirect:/?erroLogin=Sessao+encerrada.+Faca+login+novamente.";
         }
-
-        String usuario = (String) session.getAttribute("usuario");
-        String unidadeSessao = (String) session.getAttribute("unidadeSessao");
 
         if (bindingResult.hasErrors()) {
             model.addAttribute("tipoAlerta", "ERRO");
             model.addAttribute("tituloAlerta", "Campos obrigatórios pendentes ou inválidos");
             model.addAttribute("mensagemAlerta", "Corrija os itens indicados abaixo e envie o formulário novamente.");
             model.addAttribute("errosValidacao", bindingResult.getAllErrors());
-            model.addAttribute("perfil", perfil);
-            model.addAttribute("usuario", usuario);
+            model.addAttribute("perfil", ctx.perfil());
+            model.addAttribute("usuario", ctx.usuario());
             return "resultado";
         }
 
         try {
-            Chamado salvo = chamadoService.abrirChamado(novoChamado, usuario, perfil, unidadeSessao, arquivosEvidencia);
+            Chamado salvo = chamadoService.abrirChamado(
+                    novoChamado, ctx.usuario(), ctx.perfil(), ctx.unidadeSessao(), arquivosEvidencia);
             model.addAttribute("tipoAlerta", "SUCESSO");
             model.addAttribute("tituloAlerta", "Chamado #" + salvo.getIdChamado() + " registrado com sucesso");
             model.addAttribute("mensagemAlerta", "Gravado com status Aberto na unidade " + salvo.getCodigoLoja() + " e registrado no histórico.");
             model.addAttribute("chamado", salvo);
             model.addAttribute("statuses", StatusChamado.values());
-            model.addAttribute("perfil", perfil);
-            model.addAttribute("usuario", usuario);
+            model.addAttribute("perfil", ctx.perfil());
+            model.addAttribute("usuario", ctx.usuario());
             return "resultado";
         } catch (IllegalArgumentException ex) {
             model.addAttribute("tipoAlerta", "ERRO");
-            model.addAttribute("tituloAlerta", "Anexo inválido");
+            model.addAttribute("tituloAlerta", "Dados inválidos");
             model.addAttribute("mensagemAlerta", ex.getMessage());
-            model.addAttribute("perfil", perfil);
-            model.addAttribute("usuario", usuario);
+            model.addAttribute("perfil", ctx.perfil());
+            model.addAttribute("usuario", ctx.usuario());
             return "resultado";
         }
     }
 
     @GetMapping("/chamados/{id}")
     public String detalheChamado(@PathVariable Long id, HttpSession session, Model model) {
-        PerfilUsuario perfil = (PerfilUsuario) session.getAttribute("perfil");
-        if (perfil == null) {
+        ContextoSessao ctx = lerSessao(session);
+        if (ctx.perfil() == null) {
             return "redirect:/?erroLogin=Faca+login+para+consultar+o+chamado.";
         }
 
-        String usuario = (String) session.getAttribute("usuario");
-        String unidadeSessao = (String) session.getAttribute("unidadeSessao");
-        Chamado c = chamadoService.consultarDetalhe(id, perfil, unidadeSessao);
+        Chamado c = chamadoService.consultarDetalhe(id, ctx.perfil(), ctx.unidadeSessao());
 
         model.addAttribute("tipoAlerta", "INFO");
         model.addAttribute("tituloAlerta", "Detalhe e histórico do chamado #" + c.getIdChamado());
         model.addAttribute("mensagemAlerta", "Consulte o estado atual, os dados da ocorrência e a linha do tempo cronológica.");
         model.addAttribute("chamado", c);
         model.addAttribute("statuses", StatusChamado.values());
-        model.addAttribute("perfil", perfil);
-        model.addAttribute("usuario", usuario);
+        model.addAttribute("perfil", ctx.perfil());
+        model.addAttribute("usuario", ctx.usuario());
         return "resultado";
     }
 
@@ -164,16 +161,14 @@ public class PortalController {
     public ResponseEntity<Resource> visualizarEvidencia(@PathVariable Long id,
                                                         @PathVariable int indice,
                                                         HttpSession session) {
-        PerfilUsuario perfil = (PerfilUsuario) session.getAttribute("perfil");
-        if (perfil == null) {
+        ContextoSessao ctx = lerSessao(session);
+        if (ctx.perfil() == null) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         }
 
-        String unidadeSessao = (String) session.getAttribute("unidadeSessao");
-
         try {
             ChamadoService.EvidenciaArquivo evidencia = chamadoService.obterEvidencia(
-                    id, indice, perfil, unidadeSessao);
+                    id, indice, ctx.perfil(), ctx.unidadeSessao());
             Resource recurso = new UrlResource(evidencia.caminho().toUri());
             if (!recurso.exists() || !recurso.isReadable()) {
                 return ResponseEntity.notFound().build();
@@ -198,21 +193,27 @@ public class PortalController {
                                   @RequestParam String observacao,
                                   HttpSession session,
                                   Model model) {
-        PerfilUsuario perfil = (PerfilUsuario) session.getAttribute("perfil");
-        if (perfil == null) {
+        ContextoSessao ctx = lerSessao(session);
+        if (ctx.perfil() == null) {
             return "redirect:/?erroLogin=Sessao+encerrada.+Faca+login+novamente.";
         }
 
-        String usuario = (String) session.getAttribute("usuario");
-        Chamado atualizado = chamadoService.atualizarStatus(id, novoStatus, observacao, usuario, perfil);
+        Chamado atualizado = chamadoService.atualizarStatus(id, novoStatus, observacao, ctx.usuario(), ctx.perfil());
 
         model.addAttribute("tipoAlerta", "SUCESSO");
         model.addAttribute("tituloAlerta", "Status atualizado para " + atualizado.getStatus().getRotulo());
         model.addAttribute("mensagemAlerta", "Novo registro adicionado ao histórico do chamado #" + atualizado.getIdChamado() + ".");
         model.addAttribute("chamado", atualizado);
         model.addAttribute("statuses", StatusChamado.values());
-        model.addAttribute("perfil", perfil);
-        model.addAttribute("usuario", usuario);
+        model.addAttribute("perfil", ctx.perfil());
+        model.addAttribute("usuario", ctx.usuario());
         return "resultado";
+    }
+
+    private ContextoSessao lerSessao(HttpSession session) {
+        PerfilUsuario perfil = (PerfilUsuario) session.getAttribute("perfil");
+        String usuario = (String) session.getAttribute("usuario");
+        String unidadeSessao = (String) session.getAttribute("unidadeSessao");
+        return new ContextoSessao(perfil, usuario, unidadeSessao);
     }
 }
